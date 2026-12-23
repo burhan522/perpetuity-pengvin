@@ -81,7 +81,7 @@ impl NativeMod for Perpetuity {
         if let Some(id) = config.register_bool(
             "quiet_radar",
             "Contract and objective icons only when close",
-            "The question marks of a search area and of a base with open objectives leave the edge of the radar when they are more than 300 m away. A waypoint on one keeps it there. Raids and targets always stay.",
+            "The question marks of a search area and of a base with open objectives leave the edge of the radar when they are more than 300 m away. A waypoint on one keeps it there. Their dot in the world goes too, after a restart. Raids and targets always stay.",
             false,
             Some(on_quiet),
             0,

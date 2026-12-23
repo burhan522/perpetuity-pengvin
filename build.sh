@@ -78,6 +78,11 @@ replace localspawns.luau '        function s.probePosts()
         end
         function s.probePosts()
 '
+# With the same switch these icons use a plain mission style: the objective style also draws a pink dot in the world at any distance
+replace markers.luau '        if id=="Aid" or id=="Encounter" then return objective end
+' '        if id=="Aid" or id=="Encounter" then return objective end
+        if cfg.quiet and groups[id]=="Contracts" and id~="Target" then return 0x63B83205 end
+'
 # 0x52521B55 is blip_modifier_short_range: off the radar beyond about 150 m, still on the pause map. The content module is close to the 256 KiB limit.
 # Optional: contract search areas and unfinished sites leave the edge of the radar while they are far off and not picked as waypoint
 replace markers.luau '    function m.update(w,pin,x,y,actor,tx,ty,tz,focus)

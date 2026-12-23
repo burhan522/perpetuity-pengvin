@@ -47,7 +47,7 @@ Logo, story, scripts and design are wShimp's. Playing on Windows? Get the origin
 
 **Hide the base panel after 8 seconds** keeps the panel at a hostile base from staying on screen. It comes back when something changes.
 
-**Contract and objective icons only when close** (off by default) takes the question marks of a search area or a base with open objectives off the edge of the radar while they are more than 300 m away. A waypoint on one keeps it there.
+**Contract and objective icons only when close** (off by default) takes the question marks of a search area or a base with open objectives off the edge of the radar while they are more than 300 m away. A waypoint on one keeps it there. The pink dot the game draws in the world for them goes too (after a restart of the game).
 
 ## Changes from the original
 

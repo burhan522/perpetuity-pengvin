@@ -4658,6 +4658,7 @@ end
 local function stockParent(id)
 if id=="Bodyguard" then return 0xFAAB68A9 end -- BLIP_STYLE_FRIENDLY
 if id=="Aid" or id=="Encounter" then return objective end
+if cfg.quiet and groups[id]=="Contracts" and id~="Target" then return 0x63B83205 end
 return if crests[id]and id~="Planned" and id~="War" then property else objective
 end
 local function artwork(id)
