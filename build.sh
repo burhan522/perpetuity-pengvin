@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds Perpetuity for PengVIn into dist/: the original scripts from upstream/ with the changes below, plus the Linux library.
+# Builds Perpetuity for PengVIn into dist/ and refreshes scripts/ and licenses/: the original scripts from upstream/ with the changes below, plus the Linux library.
 # Needs bash, python3, node, a C++20 compiler and Rust.
 set -euo pipefail
 W=$(cd "$(dirname "$0")" && pwd); B=$W/build; D=$W/dist/perpetuity
@@ -84,4 +84,6 @@ cp -a "$B/source/release/Perpetuity/scripts/." "$D/scripts/"; cp -a "$W/upstream
 cp "$W/target/release/libperpetuity.so" "$W/mod.toml" "$D/"; cp "$W/docs/README-mod.md" "$D/README.md"
 mkdir "$D/licenses"; cp "$W/LICENSE" "$D/LICENSE"; cp "$W/upstream/LICENSE" "$D/licenses/LICENSE-PERPETUITY.txt"; cp "$W/upstream/NOTICE.md" "$W/upstream/NOTICES.txt" "$W/upstream/GUIDE.md" "$D/licenses/"
 cp "$W/upstream/native/"LICENSE-*.txt "$D/licenses/"
+# The same scripts and licences also lie in the repository, so that PengVIn's mod browser can build it with cargo alone.
+rm -rf "$W/scripts" "$W/licenses"; cp -a "$D/scripts" "$D/licenses" "$W/"
 (cd "$D" && find . -type f -exec sha256sum {} + | sort -k2) > "$W/dist/SHA256SUMS.txt"; echo done: "$D"
