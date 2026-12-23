@@ -19,7 +19,7 @@ replace people.luau 'or "F3"' 'or "F1"'
 replace runtime.luau 'Check InPerpetuity.asi and the VISE log.' 'Load a Story Mode save.'
 # The "Pay earnings into BuckMe" and panel switches of the mod settings
 replace runtime.luau '        events.on("inperpetuity.bank.ready",function(msg)' '        events.on("inperpetuity.settings",function(r)
-            if type(r)=="table" and type(r.bank)=="boolean" then cfg.bank=r.bank cfg.fade=r.fade end
+            if type(r)=="table" and type(r.bank)=="boolean" then cfg.bank=r.bank cfg.fade=r.fade cfg.quiet=r.quiet end
         end)
         events.on("inperpetuity.bank.ready",function(msg)'
 # The base panel hides after 8 seconds and returns when something changes
@@ -77,6 +77,30 @@ replace localspawns.luau '        function s.probePosts()
             return n
         end
         function s.probePosts()
+'
+# 0x52521B55 is blip_modifier_short_range: off the radar beyond about 150 m, still on the pause map. The content module is close to the 256 KiB limit.
+# Optional: contract search areas and unfinished sites leave the edge of the radar while they are far off and not picked as waypoint
+replace markers.luau '    function m.update(w,pin,x,y,actor,tx,ty,tz,focus)
+' '    local function quiet(t,x,y)
+        if t<(m.q or 0) or not x then return end
+        m.q=t+1
+        local on,a,b=cfg.quiet==true
+        if on and query("MAP::IS_WAYPOINT_ACTIVE","->b") then a,b=vise.native.call("MAP::_GET_WAYPOINT_COORDS","->v3") end
+        local function set(r)
+            if not r.id then return end
+            local far=on and (r.x-x)^2+(r.y-y)^2>9e4 and not (a and (r.x-a)^2+(r.y-b)^2<3600)
+            if far~=(r.q==true) then r.q=far query("MAP::BLIP_"..(if far then "ADD" else "REMOVE").."_MODIFIER","i32,u32->b",r.id,0x52521B55) end
+        end
+        if contract and contract.kind=="Search" then set(contract) end
+        for _,r in pairs(sites) do if r.kind=="Objectives" then set(r) end end
+    end
+    function m.update(w,pin,x,y,actor,tx,ty,tz,focus)
+'
+replace markers.luau '        tracker:tick()
+        checkRoute(w.t,x,y)
+' '        tracker:tick()
+        checkRoute(w.t,x,y)
+        pcall(quiet,w.t,x,y)
 '
 node "$B/source/build.cjs" --release
 cp -a "$B/source/release/Perpetuity/scripts/." "$D/scripts/"; cp -a "$W/upstream/source/art/InPerpetuityFonts" "$D/scripts/"

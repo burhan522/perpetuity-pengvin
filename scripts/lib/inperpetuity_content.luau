@@ -5233,6 +5233,19 @@ site(w,i,i==pin,true)
 end
 end
 end
+local function quiet(t,x,y)
+if t<(m.q or 0)or not x then return end
+m.q=t+1
+local on,a,b=cfg.quiet==true
+if on and query("MAP::IS_WAYPOINT_ACTIVE","->b")then a,b=vise.native.call("MAP::_GET_WAYPOINT_COORDS","->v3")end
+local function set(r)
+if not r.id then return end
+local far=on and(r.x-x)^2+(r.y-y)^2>9e4 and not(a and(r.x-a)^2+(r.y-b)^2<3600)
+if far~=(r.q==true)then r.q=far query("MAP::BLIP_"..(if far then "ADD" else "REMOVE").."_MODIFIER","i32,u32->b",r.id,0x52521B55)end
+end
+if contract and contract.kind=="Search" then set(contract)end
+for _,r in pairs(sites)do if r.kind=="Objectives" then set(r)end end
+end
 function m.update(w,pin,x,y,actor,tx,ty,tz,focus)
 if focus and x and y then
 local started=not focusX
@@ -5266,6 +5279,7 @@ if cursor~=pin and cursor~=active and cursor~=hot and cursor~=pending then site(
 end
 tracker:tick()
 checkRoute(w.t,x,y)
+pcall(quiet,w.t,x,y)
 end
 function m.resetSites(keep)
 focusX,focusY=nil,nil

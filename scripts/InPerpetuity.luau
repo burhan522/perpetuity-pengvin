@@ -3279,7 +3279,7 @@ if type(r)=="table" and r.generation==loadNumber and loadNumber>0 and type(r.slo
 and r.slot:match("^SARC%d%d%d%d$")then detected=r.slot end
 end)
 events.on("inperpetuity.settings",function(r)
-if type(r)=="table" and type(r.bank)=="boolean" then cfg.bank=r.bank cfg.fade=r.fade end
+if type(r)=="table" and type(r.bank)=="boolean" then cfg.bank=r.bank cfg.fade=r.fade cfg.quiet=r.quiet end
 end)
 events.on("inperpetuity.bank.ready",function(msg)
 if type(msg)=="table" and msg.version==1 then rt.bankReady=true end
