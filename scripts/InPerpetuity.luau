@@ -5928,7 +5928,7 @@ v.hotkeys,v.activeKey=padInput.hotkeys,padInput.keyName
 local seen=0
 for _,i in ipairs(operations)do if S.discovered(w,i)then seen+=1 end end
 v.settings={
-{"Operation icons",if o.near then "Nearby or tracked" elseif o.sites then "All locations" else "Tracked only","Nearby or tracked keeps icons over 150 m away off the minimap, raids too. The pause map keeps them."},
+{"Operation icons",if o.near then "Nearby or tracked" elseif o.sites then "All locations" else "Tracked only","Nearby or tracked keeps icons over 150 m away off the minimap, except attacks on your own bases. The pause map keeps them all."},
 {"Floating names",({"Off","During Focus","Constant"})[o.names],"Hold binoculars steady to record a person in People. Their name stays visible within your normal range. Off hides labels and stops new sightings."},
 {"Show names for",({"Everyone nearby","Gang members","Nearby leaders","Contract targets"})[o.who],"Choose whose names you see. Gang members includes your crew. Everyone nearby also includes civilians and animals you interact with."},
 {"Label opacity",o.opacity.."%","Adjust names, roles and disposition together. Lower values make the text more transparent."},

@@ -13,7 +13,7 @@ Perpetuity turns Story Mode into a running gang war: survivors remember you, riv
       [luau]
       max_storage_bytes = 1048576
 
-  If the file exists, add the line to its `[luau]` section. Without it a long campaign can outgrow VISE's 64 KiB and stop saving.
+  If the file exists, add the line to its `[luau]` section. Without it a long campaign can outgrow VISE's 64 KiB and stop saving. The mod warns you in the game when less than 8 KiB are left.
 
 ## How to use
 
@@ -28,7 +28,7 @@ Perpetuity turns Story Mode into a running gang war: survivors remember you, riv
 
 **Hide the base panel after 8 seconds** keeps the panel at a hostile base from staying on screen. It comes back when something changes.
 
-In the menu itself, **Options > Operation icons** has a third choice: **Nearby or tracked** keeps every icon more than about 150 m away off the minimap, raids included, unless you track it or set a waypoint on it. The pause map keeps them all.
+In the menu itself, **Options > Operation icons** has a third choice: **Nearby or tracked** keeps every icon more than about 150 m away off the minimap, unless you track it or set a waypoint on it. Attacks on your own bases always stay. The pause map keeps them all.
 
 ## Changes from the original
 

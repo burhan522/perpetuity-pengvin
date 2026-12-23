@@ -5247,15 +5247,15 @@ if not near or w.t<(m.q or 0)then return end
 m.q=w.t+.25
 local a,b
 if query("MAP::IS_WAYPOINT_ACTIVE","->b")then a,b=vise.native.call("MAP::_GET_WAYPOINT_COORDS","->v3")end
-local function set(r)
+local function set(r,keep)
 if not r or not r.id then return end
-local far=r~=sites[tracked or 0]and not(watch and watch.row==r)and not(a and r.x and(r.x-a)^2+(r.y-b)^2<3600)
+local far=not keep and r~=sites[tracked or 0]and not(watch and watch.row==r)and not(a and r.x and(r.x-a)^2+(r.y-b)^2<3600)
 if far~=(r.q==true)then r.q=far query("MAP::BLIP_"..(if far then "ADD" else "REMOVE").."_MODIFIER","i32,u32->b",r.id,0x52521B55)end
 end
 set(contract)set(live)set(mystery)set(escort)
 for _,r in pairs(funerals)do set(r)end
-for _,r in pairs(sites)do
-if r.kind and r.kind~="Operation" and r.kind~="Intel" and stockParent(r.kind)~=property then set(r)end
+for i,r in pairs(sites)do
+if r.kind and r.kind~="Operation" and r.kind~="Intel" and stockParent(r.kind)~=property then set(r,r.kind=="War" and w.bases[i].owner==C.player)end
 end
 end
 function m.update(w,pin,x,y,actor,tx,ty,tz,focus)

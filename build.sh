@@ -111,15 +111,15 @@ replace markers.luau '    function m.update(w,pin,x,y,actor,tx,ty,tz,focus)
         m.q=w.t+.25
         local a,b
         if query("MAP::IS_WAYPOINT_ACTIVE","->b") then a,b=vise.native.call("MAP::_GET_WAYPOINT_COORDS","->v3") end
-        local function set(r)
+        local function set(r,keep)
             if not r or not r.id then return end
-            local far=r~=sites[tracked or 0] and not (watch and watch.row==r) and not (a and r.x and (r.x-a)^2+(r.y-b)^2<3600)
+            local far=not keep and r~=sites[tracked or 0] and not (watch and watch.row==r) and not (a and r.x and (r.x-a)^2+(r.y-b)^2<3600)
             if far~=(r.q==true) then r.q=far query("MAP::BLIP_"..(if far then "ADD" else "REMOVE").."_MODIFIER","i32,u32->b",r.id,0x52521B55) end
         end
         set(contract) set(live) set(mystery) set(escort)
         for _,r in pairs(funerals) do set(r) end
-        for _,r in pairs(sites) do
-            if r.kind and r.kind~="Operation" and r.kind~="Intel" and stockParent(r.kind)~=property then set(r) end
+        for i,r in pairs(sites) do
+            if r.kind and r.kind~="Operation" and r.kind~="Intel" and stockParent(r.kind)~=property then set(r,r.kind=="War" and w.bases[i].owner==C.player) end
         end
     end
     function m.update(w,pin,x,y,actor,tx,ty,tz,focus)
@@ -137,7 +137,24 @@ replace runtime.luau '        w.options.easy=o.easy==true
 '
 replace runtime.luau 'if ui.option==1 then o.sites=not o.sites map.resetSites' 'if ui.option==1 then o.near,o.sites=o.sites and not o.near,not o.near map.resetSites'
 replace runtime.luau '{"Operation icons",if o.sites then' '{"Operation icons",if o.near then "Nearby or tracked" elseif o.sites then'
-replace runtime.luau '"Tracked sites and disputes always stay on the game map."' '"Nearby or tracked keeps icons over 150 m away off the minimap, raids too. The pause map keeps them."'
+replace runtime.luau '"Tracked sites and disputes always stay on the game map."' '"Nearby or tracked keeps icons over 150 m away off the minimap, except attacks on your own bases. The pause map keeps them all."'
+# Say in the game when VISE's script storage is nearly full (64 KiB unless vise.ini allows more), before the campaign stops saving
+replace notices.luau 'function N.tick(vise,w,rt,ui,notify)
+' 'function N.tick(vise,w,rt,ui,notify)
+    local room=vise.storage
+    if room and room.remove and not rt.noSave and not rt.full then
+        rt.roomAt=rt.roomAt or w.t+30
+        if w.t>=rt.roomAt then
+            rt.roomAt=w.t+600
+            local ok,fits=pcall(room.set,"room",string.rep("x",8192))
+            pcall(room.remove,"room")
+            if ok and fits==false then
+                rt.full=true
+                notify("Campaign storage almost full","Set max_storage_bytes = 1048576 in vise.ini. The README shows how.",20)
+            end
+        end
+    end
+'
 node "$B/source/build.cjs" --release
 cp -a "$B/source/release/Perpetuity/scripts/." "$D/scripts/"; cp -a "$W/upstream/source/art/InPerpetuityFonts" "$D/scripts/"
 (cd "$W" && RUSTFLAGS="--remap-path-prefix=$W=perpetuity --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=cargo --remap-path-prefix=${RUSTUP_HOME:-$HOME/.rustup}=rustup" CARGO_TARGET_DIR=$W/target cargo build --release --locked)

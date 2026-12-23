@@ -2274,6 +2274,19 @@ Ambush="event",Informant="event",["Turf war"]="event",["Defend your turf"]="even
 ["Raid underway"]="event",["Takeover failed"]="event",["Leader down"]="death",
 ["Rival reunion"]="event",Betrayal="betrayal",Revenge="revenge",Promotion="promotion",Death="death"}
 function N.tick(vise,w,rt,ui,notify)
+local room=vise.storage
+if room and room.remove and not rt.noSave and not rt.full then
+rt.roomAt=rt.roomAt or w.t+30
+if w.t>=rt.roomAt then
+rt.roomAt=w.t+600
+local ok,fits=pcall(room.set,"room",string.rep("x",8192))
+pcall(room.remove,"room")
+if ok and fits==false then
+rt.full=true
+notify("Campaign storage almost full","Set max_storage_bytes = 1048576 in vise.ini. The README shows how.",20)
+end
+end
+end
 local s=rt.bulletins
 if not s or s.stories~=w.news then
 N.reset(w,rt)
