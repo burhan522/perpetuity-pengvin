@@ -832,7 +832,7 @@ return raid
 end)()
 
 local Optics=(function()
-local binoculars=0x9B1C613C -- weaponspec_tool_binoculars_default
+local binoculars=0x9B1C613C
 local empty=string.rep("\0",16)
 local function yes(value)
 return value==true or value==1
@@ -3861,8 +3861,8 @@ end
 end
 local mirrors={A="ENTER",B="BACKSPACE",DPAD_UP="UP",DPAD_DOWN="DOWN",DPAD_LEFT="LEFT",DPAD_RIGHT="RIGHT",RB="Q"}
 local driving={
-DPAD_DOWN={0x0F39B3D4,0x972F8D1E},-- radar mode, character wheel
-RS={0xCAE9B017,0x7DA48D2A},-- INPUT_VEH_LOOK_BEHIND, INPUT_FRONTEND_RS
+DPAD_DOWN={0x0F39B3D4,0x972F8D1E},
+RS={0xCAE9B017,0x7DA48D2A},
 }
 local function sample(b,limit,car)
 local raw=input.pad_is_down(b)
@@ -4053,11 +4053,11 @@ local gameplay={
 0x7F8D09B8,0x9959A6F0,0xF8982F00,0xF63A17F9,0x26A18F47,0x09A92B8B,
 0xF6BB7378,0x424BD2D2,0xFEFAB9B4,0x63A0D258,0x65D24C98,0x22E0F7E7,
 0x9785CE13,0x889A626F,0xCAE9B017,0xF4330038,0xD7CAFCEF,
-0x080B8809,-- INPUT_SELECT_WEAPON, separate from opening the wheel
+0x080B8809,
 0x5181713D,0x3B24C470,0xE3BF959B,0xD51B784F,0xC13A6564,0x07B8BEAF,
 0xE6360A8E,0xCF8A4ECA,0xE31C6A41,0x406ADFAE,0x73846677,0x215BD5F2,
 0xB5EEEFB7,0x2277FAE9,0xADEAF48C,
-0xDD833287,0x72C288E6,-- cellphone cancel, alternate heavy action
+0xDD833287,0x72C288E6,
 }
 local actions={
 0x8FD015D8,0xD27782E3,0x7065027D,0xB4E465B4,0xA987235F,0xD2047988,
@@ -4082,24 +4082,24 @@ log(name.." failed. "..tostring(err))
 end
 end
 local byKey={
-BACKSPACE={0xF1142FE4},-- rest
-Q={-- character switch, cover, weapon actions and interactions
+BACKSPACE={0xF1142FE4},
+Q={
 0x970EED9E,0x36423803,0x1ECA87D4,0x16F0C00F,0x2B3CB3D5,0xE2B557A3,
 0x272BD8BA,0xDB8D69B8,0x66AB9127,0x31219490,0xB3F388BC,0x0EA7F792,
 0x93D6723F,0xC0EF1871,
 },
-E={-- native E and the timed F21 / F22 interaction sequence
+E={
 0x468911EE,0xE3238029,0x41AC83D1,0x2EAB0795,0x9EFB5650,0xC75C27B0,
 0x3F6367B0,0x948B3EA7,0x9FA5AD07,0xF311100C,0x399C6619,0xD6D48982,
 0x23A58864,0xE71F89B8,0x2589EFAA,
 },
 UP={0x59E9DC49,0x360F061B,0x3076E97C,0x733901F3,0x760A9C6F,0x9352939D,0xCB73EFB9},
 DOWN={0x7DBCD016,0x293BF09C,0x84543902,0x57260F88},
-LEFT={-- player menu, quick use, detonate, lights and radio
+LEFT={
 0x3A87B2D8,0x80F28E95,0x540B2C5C,0x1C69712E,0x73AE2036,0xF2B5002A,
 0xB727B129,0xE4FBA92E,0x7D7CF35A,0x9046260A,0xCD5E4FF4,0x1036A436,0x532DC05E,
 },
-RIGHT={-- phone, camera, quick use and vehicle controls
+RIGHT={
 0x9E9C0EE4,0xF72F6DE8,0x953B1C10,0xEED15F18,0x50BA1A77,0xC1989F95,
 0x35FE20E3,0x83A3CD53,0x3E7CF9A4,0xB985AA5E,0x5D1BFA76,0x41E80497,
 0xC870B7ED,0x51B5B887,0x619669D1,
@@ -4585,11 +4585,11 @@ local function mapMarkers(vise,Nav,C,log,S,cfg)
 local m={}
 local tracker=Nav.BlipTracker.new()
 local bridge=vise.gameui or{}
-local objective=0x1857A152 -- BLIP_STYLE_OBJECTIVE, drawn on the 1.0.2.1 radar
-local property=0xFA79D23F -- BLIP_STYLE_SAFEHOUSE, local radar and full pause map
-local warehouse=0xD6D67A87 -- blip_location_big_house_storage
-local npcTarget=0xBC57CCC5 -- blip_npc_target, reticle on the red plate
-local clock=0xFCB21626 -- blip_clock, distinct from blip_modifier_clock
+local objective=0x1857A152
+local property=0xFA79D23F
+local warehouse=0xD6D67A87
+local npcTarget=0xBC57CCC5
+local clock=0xFCB21626
 local scarlet=0xD52D41
 local colors={S4S=0xFF75BA,M7=0xFF9E42,Kingfishers=0x45C4FF,FinalChapter=0xBD99FF,
 Kolt=0xEDDE5E,Polilla=0x42D9DB,PTT=0xA3DB54,Guardia=0x8A9EFF,Independent=0xDEDBD6,
@@ -4655,11 +4655,10 @@ end
 local function rgba(c)
 return string.char(bit32.rshift(c,16),bit32.extract(c,8,8),bit32.band(c,255),255)
 end
+local near=false
 local function stockParent(id)
 if id=="Bodyguard" then return 0xFAAB68A9 end -- BLIP_STYLE_FRIENDLY
-if id=="Aid" or id=="Encounter" then return objective end
-if cfg.quiet and groups[id]=="Contracts" and id~="Target" then return 0x63B83205 end
-return if crests[id]and id~="Planned" and id~="War" then property else objective
+return if id~="Aid" and id~="Encounter" and crests[id]and id~="Planned" and id~="War" then property elseif near then 0x63B83205 else objective
 end
 local function artwork(id)
 local art=crests[id]
@@ -5234,20 +5233,33 @@ site(w,i,i==pin,true)
 end
 end
 end
-local function quiet(t,x,y)
-if t<(m.q or 0)or not x then return end
-m.q=t+1
-local on,a,b=cfg.quiet==true
-if on and query("MAP::IS_WAYPOINT_ACTIVE","->b")then a,b=vise.native.call("MAP::_GET_WAYPOINT_COORDS","->v3")end
+local function restyle()
+near=not near
+for _,r in pairs(funerals)do remove(r)end
+table.clear(funerals)
+m.encounter()clearEscort()m.clearLeader()m.resetSites()
+remove(contract)contract=nil
+for _,h in pairs(styles)do if h then pcall(api.style_remove,h)end end
+table.clear(styles)
+end
+local function quiet(w)
+if not near or w.t<(m.q or 0)then return end
+m.q=w.t+.25
+local a,b
+if query("MAP::IS_WAYPOINT_ACTIVE","->b")then a,b=vise.native.call("MAP::_GET_WAYPOINT_COORDS","->v3")end
 local function set(r)
-if not r.id then return end
-local far=on and(r.x-x)^2+(r.y-y)^2>9e4 and not(a and(r.x-a)^2+(r.y-b)^2<3600)
+if not r or not r.id then return end
+local far=r~=sites[tracked or 0]and not(watch and watch.row==r)and not(a and r.x and(r.x-a)^2+(r.y-b)^2<3600)
 if far~=(r.q==true)then r.q=far query("MAP::BLIP_"..(if far then "ADD" else "REMOVE").."_MODIFIER","i32,u32->b",r.id,0x52521B55)end
 end
-if contract and contract.kind=="Search" then set(contract)end
-for _,r in pairs(sites)do if r.kind=="Objectives" then set(r)end end
+set(contract)set(live)set(mystery)set(escort)
+for _,r in pairs(funerals)do set(r)end
+for _,r in pairs(sites)do
+if r.kind and r.kind~="Operation" and r.kind~="Intel" and stockParent(r.kind)~=property then set(r)end
+end
 end
 function m.update(w,pin,x,y,actor,tx,ty,tz,focus)
+if(w.options.near==true)~=near then restyle()end
 if focus and x and y then
 local started=not focusX
 focusX,focusY=x,y
@@ -5280,7 +5292,7 @@ if cursor~=pin and cursor~=active and cursor~=hot and cursor~=pending then site(
 end
 tracker:tick()
 checkRoute(w.t,x,y)
-pcall(quiet,w.t,x,y)
+pcall(quiet,w)
 end
 function m.resetSites(keep)
 focusX,focusY=nil,nil

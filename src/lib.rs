@@ -12,7 +12,6 @@ unsafe extern "C" {
     fn perpetuity_unwatch_saves();
     fn perpetuity_set_bank(on: bool);
     fn perpetuity_set_fade(on: bool);
-    fn perpetuity_set_quiet(on: bool);
     fn perpetuity_vise_init(host: *const c_void, info: *mut c_void) -> i32;
     fn perpetuity_vise_shutdown(host: *const c_void);
 }
@@ -25,11 +24,6 @@ unsafe extern "C" fn on_bank(_user: usize, _id: ConfigId, value: bool) {
 unsafe extern "C" fn on_fade(_user: usize, _id: ConfigId, value: bool) {
     // SAFETY: only stores two atomics.
     unsafe { perpetuity_set_fade(value) };
-}
-
-unsafe extern "C" fn on_quiet(_user: usize, _id: ConfigId, value: bool) {
-    // SAFETY: only stores two atomics.
-    unsafe { perpetuity_set_quiet(value) };
 }
 
 struct Perpetuity {
@@ -77,17 +71,6 @@ impl NativeMod for Perpetuity {
         ) {
             // SAFETY: as in `on_fade`.
             unsafe { perpetuity_set_fade(config.get_bool(id)) };
-        }
-        if let Some(id) = config.register_bool(
-            "quiet_radar",
-            "Contract and objective icons only when close",
-            "The question marks of a search area and of a base with open objectives leave the edge of the radar when they are more than 300 m away. A waypoint on one keeps it there. Their dot in the world goes too, after a restart. Raids and targets always stay.",
-            false,
-            Some(on_quiet),
-            0,
-        ) {
-            // SAFETY: as in `on_quiet`.
-            unsafe { perpetuity_set_quiet(config.get_bool(id)) };
         }
         self.bridge.register_bridge();
         Ok(())

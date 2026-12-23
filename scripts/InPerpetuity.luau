@@ -3252,6 +3252,7 @@ w.options.nameHeight=C.nameHeights[table.find(C.nameHeights,o.nameHeight)or 3]
 w.options.discovered=o.discovered==true
 w.options.searchTips=o.searchTips~=false
 w.options.easy=o.easy==true
+w.options.near=o.near==true
 w.options.diagnostics=o.diagnostics==true
 w.options.sounds=o.sounds~=false
 w.options.menuKey=padInput.bind(o.menuKey)
@@ -3279,7 +3280,7 @@ if type(r)=="table" and r.generation==loadNumber and loadNumber>0 and type(r.slo
 and r.slot:match("^SARC%d%d%d%d$")then detected=r.slot end
 end)
 events.on("inperpetuity.settings",function(r)
-if type(r)=="table" and type(r.bank)=="boolean" then cfg.bank=r.bank cfg.fade=r.fade cfg.quiet=r.quiet end
+if type(r)=="table" and type(r.bank)=="boolean" then cfg.bank=r.bank cfg.fade=r.fade end
 end)
 events.on("inperpetuity.bank.ready",function(msg)
 if type(msg)=="table" and msg.version==1 then rt.bankReady=true end
@@ -3510,10 +3511,10 @@ end
 return match
 end
 local restricted={
-{-4932,-2544,325},{-4473,-6928,500},{-7167,-6779,675},-- Mill Station, Maroon Key, Mile Zero
-{-5174,1656,430},{-2775,-2902,200},-- prison and corrections
-{-2180,-625,980},{-5906,-2420,425},{-7242,3421,400},-- VCIA, Edwards and Wild Hog
-{-7557,1985,250},{1089,-50,250},-- Coast Guard
+{-4932,-2544,325},{-4473,-6928,500},{-7167,-6779,675},
+{-5174,1656,430},{-2775,-2902,200},
+{-2180,-625,980},{-5906,-2420,425},{-7242,3421,400},
+{-7557,1985,250},{1089,-50,250},
 }
 local function excluded(x,y)
 for _,p in ipairs(restricted)do
@@ -5130,7 +5131,7 @@ end
 end
 elseif ui.tab==7 then
 local o=w.options
-if ui.option==1 then o.sites=not o.sites map.resetSites(w.job and w.job.active and w.job.site)
+if ui.option==1 then o.near,o.sites=o.sites and not o.near,not o.near map.resetSites(w.job and w.job.active and w.job.site)
 elseif ui.option>=2 and ui.option<=7 or ui.option==15 then
 if not ui.setting then ui.setting=table.clone(o)return end
 w.options=ui.setting
@@ -5927,7 +5928,7 @@ v.hotkeys,v.activeKey=padInput.hotkeys,padInput.keyName
 local seen=0
 for _,i in ipairs(operations)do if S.discovered(w,i)then seen+=1 end end
 v.settings={
-{"Operation icons",if o.sites then "All locations" else "Tracked only","Tracked sites and disputes always stay on the game map."},
+{"Operation icons",if o.near then "Nearby or tracked" elseif o.sites then "All locations" else "Tracked only","Nearby or tracked keeps icons over 150 m away off the minimap, raids too. The pause map keeps them."},
 {"Floating names",({"Off","During Focus","Constant"})[o.names],"Hold binoculars steady to record a person in People. Their name stays visible within your normal range. Off hides labels and stops new sightings."},
 {"Show names for",({"Everyone nearby","Gang members","Nearby leaders","Contract targets"})[o.who],"Choose whose names you see. Gang members includes your crew. Everyone nearby also includes civilians and animals you interact with."},
 {"Label opacity",o.opacity.."%","Adjust names, roles and disposition together. Lower values make the text more transparent."},

@@ -19,7 +19,7 @@ replace people.luau 'or "F3"' 'or "F1"'
 replace runtime.luau 'Check InPerpetuity.asi and the VISE log.' 'Load a Story Mode save.'
 # The "Pay earnings into BuckMe" and panel switches of the mod settings
 replace runtime.luau '        events.on("inperpetuity.bank.ready",function(msg)' '        events.on("inperpetuity.settings",function(r)
-            if type(r)=="table" and type(r.bank)=="boolean" then cfg.bank=r.bank cfg.fade=r.fade cfg.quiet=r.quiet end
+            if type(r)=="table" and type(r.bank)=="boolean" then cfg.bank=r.bank cfg.fade=r.fade end
         end)
         events.on("inperpetuity.bank.ready",function(msg)'
 # The base panel hides after 8 seconds and returns when something changes
@@ -78,35 +78,66 @@ replace localspawns.luau '        function s.probePosts()
         end
         function s.probePosts()
 '
-# With the same switch these icons use a plain mission style: the objective style also draws a pink dot in the world at any distance
-replace markers.luau '        if id=="Aid" or id=="Encounter" then return objective end
-' '        if id=="Aid" or id=="Encounter" then return objective end
-        if cfg.quiet and groups[id]=="Contracts" and id~="Target" then return 0x63B83205 end
+# "Nearby or tracked", a third choice for Options > Operation icons: icons leave the minimap beyond about 150 m unless tracked or picked as waypoint.
+# 0x52521B55 is blip_modifier_short_range. The icons use a plain mission style then: the objective style also draws a dot in the world at any distance.
+# End-of-line comments go first, the content module is close to the 256 KiB limit.
+python3 -I - "$S"/{markers,runtime,controlpass,controller,optics}.luau <<'P'
+import re,sys
+for p in sys.argv[1:]:
+    t=open(p,encoding='utf-8',newline='').read()
+    t=re.sub(r'(?m)^([^\n"\x27\[]*\S)[ \t]+-- (?!.*vise-validate)[^\n]*$',r'\1',t)
+    open(p,'w',encoding='utf-8',newline='').write(t)
+P
+replace markers.luau '    local function stockParent(id)
+' '    local near=false
+    local function stockParent(id)
 '
-# 0x52521B55 is blip_modifier_short_range: off the radar beyond about 150 m, still on the pause map. The content module is close to the 256 KiB limit.
-# Optional: contract search areas and unfinished sites leave the edge of the radar while they are far off and not picked as waypoint
+replace markers.luau '        if id=="Aid" or id=="Encounter" then return objective end
+        return if crests[id] and id~="Planned" and id~="War" then property else objective
+' '        return if id~="Aid" and id~="Encounter" and crests[id] and id~="Planned" and id~="War" then property elseif near then 0x63B83205 else objective
+'
 replace markers.luau '    function m.update(w,pin,x,y,actor,tx,ty,tz,focus)
-' '    local function quiet(t,x,y)
-        if t<(m.q or 0) or not x then return end
-        m.q=t+1
-        local on,a,b=cfg.quiet==true
-        if on and query("MAP::IS_WAYPOINT_ACTIVE","->b") then a,b=vise.native.call("MAP::_GET_WAYPOINT_COORDS","->v3") end
+' '    local function restyle()
+        near=not near
+        for _,r in pairs(funerals) do remove(r) end
+        table.clear(funerals)
+        m.encounter() clearEscort() m.clearLeader() m.resetSites()
+        remove(contract) contract=nil
+        for _,h in pairs(styles) do if h then pcall(api.style_remove,h) end end
+        table.clear(styles)
+    end
+    local function quiet(w)
+        if not near or w.t<(m.q or 0) then return end
+        m.q=w.t+.25
+        local a,b
+        if query("MAP::IS_WAYPOINT_ACTIVE","->b") then a,b=vise.native.call("MAP::_GET_WAYPOINT_COORDS","->v3") end
         local function set(r)
-            if not r.id then return end
-            local far=on and (r.x-x)^2+(r.y-y)^2>9e4 and not (a and (r.x-a)^2+(r.y-b)^2<3600)
+            if not r or not r.id then return end
+            local far=r~=sites[tracked or 0] and not (watch and watch.row==r) and not (a and r.x and (r.x-a)^2+(r.y-b)^2<3600)
             if far~=(r.q==true) then r.q=far query("MAP::BLIP_"..(if far then "ADD" else "REMOVE").."_MODIFIER","i32,u32->b",r.id,0x52521B55) end
         end
-        if contract and contract.kind=="Search" then set(contract) end
-        for _,r in pairs(sites) do if r.kind=="Objectives" then set(r) end end
+        set(contract) set(live) set(mystery) set(escort)
+        for _,r in pairs(funerals) do set(r) end
+        for _,r in pairs(sites) do
+            if r.kind and r.kind~="Operation" and r.kind~="Intel" and stockParent(r.kind)~=property then set(r) end
+        end
     end
     function m.update(w,pin,x,y,actor,tx,ty,tz,focus)
+        if (w.options.near==true)~=near then restyle() end
 '
 replace markers.luau '        tracker:tick()
         checkRoute(w.t,x,y)
 ' '        tracker:tick()
         checkRoute(w.t,x,y)
-        pcall(quiet,w.t,x,y)
+        pcall(quiet,w)
 '
+replace runtime.luau '        w.options.easy=o.easy==true
+' '        w.options.easy=o.easy==true
+        w.options.near=o.near==true
+'
+replace runtime.luau 'if ui.option==1 then o.sites=not o.sites map.resetSites' 'if ui.option==1 then o.near,o.sites=o.sites and not o.near,not o.near map.resetSites'
+replace runtime.luau '{"Operation icons",if o.sites then' '{"Operation icons",if o.near then "Nearby or tracked" elseif o.sites then'
+replace runtime.luau '"Tracked sites and disputes always stay on the game map."' '"Nearby or tracked keeps icons over 150 m away off the minimap, raids too. The pause map keeps them."'
 node "$B/source/build.cjs" --release
 cp -a "$B/source/release/Perpetuity/scripts/." "$D/scripts/"; cp -a "$W/upstream/source/art/InPerpetuityFonts" "$D/scripts/"
 (cd "$W" && RUSTFLAGS="--remap-path-prefix=$W=perpetuity --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=cargo --remap-path-prefix=${RUSTUP_HOME:-$HOME/.rustup}=rustup" CARGO_TARGET_DIR=$W/target cargo build --release --locked)
