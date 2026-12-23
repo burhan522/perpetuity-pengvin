@@ -3672,14 +3672,14 @@ rt.street=nil
 rt.enc=nil
 rt.requestAt=nil
 end
-local function enableFilter()
-if filterToken or w.t<(rt.nextHook or 0)then return end
-rt.nextHook=w.t+15
+local function enableFilter(early)
+if filterToken or(not early and w.t<(rt.nextHook or 0))then return end
+if not early then rt.nextHook=w.t+15 end
 if vise.spawn and vise.spawn.on_ped then
 local ok,token=pcall(vise.spawn.on_ped,onSpawn)
 if ok and type(token)=="number" then filterToken=token log("Native population filter registered.")return end
 end
-if not rt.warnedSpawn then
+if not early and not rt.warnedSpawn then
 rt.warnedSpawn=true
 notify("VISE spawn bridge unavailable","Check VISE Core and Luau in this runner.",10)
 end
@@ -6463,6 +6463,7 @@ local reason=services.interruption(vise,call)
 if reason then
 services.waitFor(rt,log,reason)
 if rt.ready then stop()end
+if not rt.early and reason=="screen faded out" then rt.early=true enableFilter(true)end
 return
 end
 local x,y,z=pos(me)

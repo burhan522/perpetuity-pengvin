@@ -155,6 +155,19 @@ replace notices.luau 'function N.tick(vise,w,rt,ui,notify)
         end
     end
 '
+# The first registration makes VISE patch the game (about 110 ms): do it behind the black loading screen
+replace runtime.luau '    local function enableFilter()
+        if filterToken or w.t<(rt.nextHook or 0) then return end
+        rt.nextHook=w.t+15' '    local function enableFilter(early)
+        if filterToken or (not early and w.t<(rt.nextHook or 0)) then return end
+        if not early then rt.nextHook=w.t+15 end'
+replace runtime.luau '        if not rt.warnedSpawn then' '        if not early and not rt.warnedSpawn then'
+replace runtime.luau '            services.waitFor(rt,log,reason)
+            if rt.ready then stop() end
+            return' '            services.waitFor(rt,log,reason)
+            if rt.ready then stop() end
+            if not rt.early and reason=="screen faded out" then rt.early=true enableFilter(true) end
+            return'
 node "$B/source/build.cjs" --release
 cp -a "$B/source/release/Perpetuity/scripts/." "$D/scripts/"; cp -a "$W/upstream/source/art/InPerpetuityFonts" "$D/scripts/"
 (cd "$W" && RUSTFLAGS="--remap-path-prefix=$W=perpetuity --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=cargo --remap-path-prefix=${RUSTUP_HOME:-$HOME/.rustup}=rustup" CARGO_TARGET_DIR=$W/target cargo build --release --locked)
