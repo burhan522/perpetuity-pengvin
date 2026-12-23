@@ -1,0 +1,42 @@
+# Perpetuity for PengVIn (Linux)
+
+Perpetuity turns Story Mode into a running gang war: survivors remember you, rivals rise through the ranks, 38 bases change hands, and John Dog has 50 contracts for you.
+
+**Perpetuity is made by [wShimp](https://github.com/wShimp/Perpetuity).** This is a port of version 0.5.14 Alpha to PengVIn. The campaign scripts are the original ones with the few changes listed below; the Windows plugin and installer are replaced by a small native Linux library.
+
+## Requirements
+
+- PengVIn with mod ABI 1.6 or later
+- The **VISE** mod, enabled
+- More script storage for VISE. Create `mods/.pengvin/data/vise/vise.ini` in PengVIn's data folder with:
+
+      [luau]
+      max_storage_bytes = 1048576
+
+  If the file exists, add the line to its `[luau]` section. Without it a long campaign can outgrow VISE's 64 KiB and stop saving.
+
+## How to use
+
+- Load a Story Mode save and walk around for a few seconds.
+- Press **F1**, or hold **R3** and tap **D-pad Down**. (The Windows version uses F3, which is PengVIn's FPS display.) Another key can be picked in the mod under Options.
+- Each save slot has its own campaign. Back up your saves first; this is an alpha.
+- `licenses/GUIDE.md` is the original player guide.
+
+## Settings
+
+**Pay earnings into BuckMe** pays what you earn into the character's bank account. Turn it off to keep the money inside the campaign.
+
+**Hide the base panel after 8 seconds** keeps the panel at a hostile base from staying on screen. It comes back when something changes.
+
+## Changes from the original
+
+- The loaded save slot comes from PengVIn's saves API instead of VISE's log file.
+- Payments use VISE's own bank functions; the separate Windows payment plugin is not needed.
+- Controllers are read by PengVIn; the Windows DualSense fallback is not needed.
+- F1 instead of F3 as the default key.
+- The number of defenders left also includes fighters who hold no named place in the campaign. The takeover odds are unchanged.
+- If only the game's own workers are found at a base for 45 seconds, one of them leads it. Otherwise such a base has no leader and cannot be taken.
+
+## License
+
+The campaign scripts are wShimp's, MIT (`licenses/LICENSE-PERPETUITY.txt`). The Linux library is GPL-3.0-or-later (`LICENSE`); its source is at https://github.com/burhan522/perpetuity-pengvin. Third-party notices are in `licenses/`.

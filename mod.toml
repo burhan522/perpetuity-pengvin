@@ -1,0 +1,7 @@
+name = "Perpetuity"
+version = "0.5.14"
+author = "wShimp"
+description = "Persistent rivals, turf wars, your own crew and John Dog's contracts in Story Mode. F1, or hold R3 and tap D-pad Down."
+library = "libperpetuity.so"
+requires = ["vise"]
+enabled = false

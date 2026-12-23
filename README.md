@@ -1,0 +1,75 @@
+<p align="center"><img src="docs/logo.png" alt="Perpetuity" width="420"></p>
+
+# Perpetuity for PengVIn (Linux)
+
+Perpetuity turns Story Mode into a running gang war: survivors remember you, rivals rise through the ranks, 38 bases change hands, and John Dog has 50 contracts for you.
+
+**Perpetuity is made by [wShimp](https://github.com/wShimp/Perpetuity).** This is a port of version 0.5.14 Alpha to PengVIn. The campaign scripts are the original ones with the few changes listed below; the Windows plugin and installer are replaced by a small native Linux library.
+
+Logo, story, scripts and design are wShimp's. Playing on Windows? Get the original from [wShimp/Perpetuity](https://github.com/wShimp/Perpetuity).
+
+> **This mod is designed to work on a NON-OFFICIAL port of GTA VI on PC.**
+> It is an alpha and may be unstable or not work properly. Back up your saves.
+>
+> This mod contains:
+>
+> - No files belonging to Rockstar Games
+> - No port or files required for a port
+> - No bypassing of anti-piracy protections
+
+## Install
+
+1. Download `perpetuity-pengvin-0.5.14.zip` from the [releases](https://github.com/burhan522/perpetuity-pengvin/releases).
+2. Extract the `perpetuity` folder into PengVIn's `mods` folder (`~/.local/share/PengVIn/mods`).
+3. Enable **VISE** and **Perpetuity** in the launcher.
+
+## Requirements
+
+- PengVIn with mod ABI 1.6 or later
+- The **VISE** mod, enabled
+- More script storage for VISE. Create `mods/.pengvin/data/vise/vise.ini` in PengVIn's data folder with:
+
+      [luau]
+      max_storage_bytes = 1048576
+
+  If the file exists, add the line to its `[luau]` section. Without it a long campaign can outgrow VISE's 64 KiB and stop saving.
+
+## How to use
+
+- Load a Story Mode save and walk around for a few seconds.
+- Press **F1**, or hold **R3** and tap **D-pad Down**. (The Windows version uses F3, which is PengVIn's FPS display.) Another key can be picked in the mod under Options.
+- Each save slot has its own campaign. Back up your saves first; this is an alpha.
+- The original player guide is [here](upstream/GUIDE.md).
+
+## Settings
+
+**Pay earnings into BuckMe** pays what you earn into the character's bank account. Turn it off to keep the money inside the campaign.
+
+**Hide the base panel after 8 seconds** keeps the panel at a hostile base from staying on screen. It comes back when something changes.
+
+## Changes from the original
+
+- The loaded save slot comes from PengVIn's saves API instead of VISE's log file.
+- Payments use VISE's own bank functions; the separate Windows payment plugin is not needed.
+- Controllers are read by PengVIn; the Windows DualSense fallback is not needed.
+- F1 instead of F3 as the default key.
+- The number of defenders left also includes fighters who hold no named place in the campaign. The takeover odds are unchanged.
+- If only the game's own workers are found at a base for 45 seconds, one of them leads it. Otherwise such a base has no leader and cannot be taken.
+
+## What has been tested
+
+Played on PengVIn with an RX 9070 XT and a DualSense: the campaign starts and resumes, the menu opens with the controller, and a base was taken over. The original campaign tests pass. Not every contract and event has been played on Linux. Please report problems with this port [here](https://github.com/burhan522/perpetuity-pengvin/issues), not to wShimp.
+
+## Build
+
+    ./build.sh
+
+The finished mod is in `dist/perpetuity`. `upstream/` holds the original scripts unchanged; `build.sh` lists every change made to them.
+
+## License
+
+- Campaign scripts, sounds and logo: Copyright (c) 2026 wShimp and Perpetuity contributors, [MIT](upstream/LICENSE)
+- Linux library (`src`, `cpp`, `sdk`): [GPL-3.0-or-later](LICENSE), because it links PengVIn's mod SDK and the VISE bridge
+- Fonts, VISE and others: [notices](upstream/NOTICES.txt)
+
+Not affiliated with Rockstar Games or Take-Two Interactive.
