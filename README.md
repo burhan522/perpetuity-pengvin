@@ -19,7 +19,7 @@ Logo, story, scripts and design are wShimp's. Playing on Windows? Get the origin
 
 ## Install
 
-1. Download `perpetuity-pengvin-0.5.14.zip` from the [releases](https://github.com/burhan522/perpetuity-pengvin/releases).
+1. Download `Perpetuity-0.5.14.zip` from the [releases](https://github.com/burhan522/perpetuity-pengvin/releases).
 2. Extract the `perpetuity` folder into PengVIn's `mods` folder (`~/.local/share/PengVIn/mods`).
 3. Enable **VISE** and **Perpetuity** in the launcher.
 
@@ -47,7 +47,7 @@ Logo, story, scripts and design are wShimp's. Playing on Windows? Get the origin
 
 **Hide the base panel after 8 seconds** keeps the panel at a hostile base from staying on screen. It comes back when something changes.
 
-In the menu itself, **Options > Operation icons** has a third choice: **Nearby or tracked** keeps every icon more than about 150 m away off the minimap, unless you track it or set a waypoint on it. Attacks on your own bases always stay. The pause map keeps them all.
+In the menu itself, **Options > Operation icons** has a third choice: **Nearby or tracked** keeps every icon more than about 150 m away off the minimap, unless you track it or set a waypoint on it. Attacks on your own bases always stay. The pause map keeps them all. The circles around a search area and a war zone are then only drawn on the pause map, and only when you are within 150 m of their edge: the game also shows them as a pink dot in the world, however far away they are.
 
 ## Changes from the original
 
@@ -60,7 +60,7 @@ In the menu itself, **Options > Operation icons** has a third choice: **Nearby o
 
 ## What has been tested
 
-Played on PengVIn with an RX 9070 XT and a DualSense: the campaign starts and resumes, the menu opens with the controller, and a base was taken over. The original campaign tests pass. Not every contract and event has been played on Linux. Please report problems with this port [here](https://github.com/burhan522/perpetuity-pengvin/issues), not to wShimp.
+Played on PengVIn with an RX 9070 XT and a DualSense: the campaign starts and resumes, the menu opens with the controller, and a base was taken over. The original offline tests pass with F1 as the menu key, except two: `campaign.luau`, which also fails with the unchanged original, and `startup-mock.luau`, because the population filter is now registered behind the loading screen. Not every contract and event has been played on Linux. Please report problems with this port [here](https://github.com/burhan522/perpetuity-pengvin/issues), not to wShimp.
 
 ## Build
 

@@ -28,7 +28,7 @@ Perpetuity turns Story Mode into a running gang war: survivors remember you, riv
 
 **Hide the base panel after 8 seconds** keeps the panel at a hostile base from staying on screen. It comes back when something changes.
 
-In the menu itself, **Options > Operation icons** has a third choice: **Nearby or tracked** keeps every icon more than about 150 m away off the minimap, unless you track it or set a waypoint on it. Attacks on your own bases always stay. The pause map keeps them all.
+In the menu itself, **Options > Operation icons** has a third choice: **Nearby or tracked** keeps every icon more than about 150 m away off the minimap, unless you track it or set a waypoint on it. Attacks on your own bases always stay. The pause map keeps them all. The circles around a search area and a war zone are then only drawn on the pause map, and only when you are within 150 m of their edge: the game also shows them as a pink dot in the world, however far away they are.
 
 ## Changes from the original
 

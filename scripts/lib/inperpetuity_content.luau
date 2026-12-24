@@ -4658,7 +4658,7 @@ end
 local near=false
 local function stockParent(id)
 if id=="Bodyguard" then return 0xFAAB68A9 end -- BLIP_STYLE_FRIENDLY
-return if id~="Aid" and id~="Encounter" and crests[id]and id~="Planned" and id~="War" then property elseif near then 0x63B83205 else objective
+return if id~="Aid" and id~="Encounter" and crests[id]and id~="Planned" and id~="War" then property elseif near then(if id=="War" or id=="Planned" or id=="Target" then 0x63B83205 else property)else objective
 end
 local function artwork(id)
 local art=crests[id]
@@ -4719,7 +4719,7 @@ opts.category,opts.parent=nil,if parent==property then objective else property
 h=acquire(api.style_add,name,opts)
 end
 if h then styles[id]=h return h end
-warn("style","Custom plates unavailable. Using stock symbols for tracked sites.")
+warn("style","Custom plates unavailable.")
 return nil
 end
 local function badge(id)
@@ -5005,15 +5005,23 @@ row.deadline,row.tick=deadline,tick
 row.show=show row.kind=kind row.due=b.vacantUntil row.owner=b.owner row.fallback=fallback row.home=home
 sites[i]=row
 end
+local px,py
+local function far(p,r)return near and px and(p.x-px)^2+(p.y-py)^2>(r+150)^2 end
+local function ring(p,r,c)
+local id=tracker:add_radius_blip(p.x,p.y,p.z,r,{style=0x4A60B7C0,color=c})
+if id and near then query("MAP::BLIP_ADD_MODIFIER","i32,u32->b",id,0xB170E8AF)end
+return id
+end
 local function showZone(battle)
+if battle and far(C.sites[battle],cfg.radius)then battle=nil end
 if zone and zone.site~=battle then
 if zone.id then tracker:remove_blip(zone.id)end
 zone=nil
 end
 if battle and not zone then
 local p=C.sites[battle]
-zone={site=battle,id=tracker:add_radius_blip(p.x,p.y,p.z,cfg.radius,{style=0x4A60B7C0,color=Nav.COLORS.RED})}
-if not zone.id then warn("area","Map declined the turf war radius. Keeping the site icon.")end
+zone={site=battle,id=ring(p,cfg.radius,Nav.COLORS.RED)}
+if not zone.id then warn("area","No war radius on the map.")end
 end
 end
 local function reposition(row,now,x,y,z)
@@ -5156,6 +5164,8 @@ local function huntKind(w,h)
 return if h and(h.found or(w.options and w.options.easy==true))then "Target" else "Search"
 end
 local function radius(now,x,y,z,r)
+local p={x=x,y=y,z=z}
+if r and far(p,r)then r=nil end
 local a=searchArea
 if a and(not r or r~=a.radius or x~=a.x or y~=a.y or z~=a.z)then
 remove(a)searchArea=nil a=nil
@@ -5165,9 +5175,9 @@ if a and a.id then
 if present(a)or query("MAP::DOES_BLIP_EXIST","i32->b",a.id)==true then a.verify=now+2 return end
 remove(a)
 end
-local id=tracker:add_radius_blip(x,y,z,r,{style=0x4A60B7C0,color=Nav.COLORS.YELLOW})
+local id=ring(p,r,Nav.COLORS.YELLOW)
 searchArea={id=id,x=x,y=y,z=z,radius=r,verify=now+2}
-if not id then warn("search","Map declined the search radius. Keeping the search pin.")end
+if not id then warn("search","No search radius on the map.")end
 end
 local function hunt(w,actor,x,y,z,paused)
 local j,h=activeHunt(w)
@@ -5260,6 +5270,7 @@ end
 end
 function m.update(w,pin,x,y,actor,tx,ty,tz,focus)
 if(w.options.near==true)~=near then restyle()end
+px,py=x,y
 if focus and x and y then
 local started=not focusX
 focusX,focusY=x,y

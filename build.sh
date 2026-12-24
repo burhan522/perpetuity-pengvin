@@ -94,7 +94,7 @@ replace markers.luau '    local function stockParent(id)
 '
 replace markers.luau '        if id=="Aid" or id=="Encounter" then return objective end
         return if crests[id] and id~="Planned" and id~="War" then property else objective
-' '        return if id~="Aid" and id~="Encounter" and crests[id] and id~="Planned" and id~="War" then property elseif near then 0x63B83205 else objective
+' '        return if id~="Aid" and id~="Encounter" and crests[id] and id~="Planned" and id~="War" then property elseif near then (if id=="War" or id=="Planned" or id=="Target" then 0x63B83205 else property) else objective
 '
 replace markers.luau '    function m.update(w,pin,x,y,actor,tx,ty,tz,focus)
 ' '    local function restyle()
@@ -124,6 +124,32 @@ replace markers.luau '    function m.update(w,pin,x,y,actor,tx,ty,tz,focus)
     end
     function m.update(w,pin,x,y,actor,tx,ty,tz,focus)
         if (w.options.near==true)~=near then restyle() end
+'
+# The game also draws a dot in the world for a search area or war zone, at any distance. "Nearby or tracked" shows the circle only within 150 m of its edge and only on the pause map (0xB170E8AF is blip_modifier_pause_map_only); the icon stays there at any distance.
+replace markers.luau '    local function showZone(battle)
+' '    local px,py
+    local function far(p,r) return near and px and (p.x-px)^2+(p.y-py)^2>(r+150)^2 end
+    local function ring(p,r,c)
+        local id=tracker:add_radius_blip(p.x,p.y,p.z,r,{style=0x4A60B7C0,color=c})
+        if id and near then query("MAP::BLIP_ADD_MODIFIER","i32,u32->b",id,0xB170E8AF) end
+        return id
+    end
+    local function showZone(battle)
+        if battle and far(C.sites[battle],cfg.radius) then battle=nil end
+'
+replace markers.luau 'id=tracker:add_radius_blip(p.x,p.y,p.z,cfg.radius,{style=0x4A60B7C0,color=Nav.COLORS.RED})' 'id=ring(p,cfg.radius,Nav.COLORS.RED)'
+replace markers.luau 'id=tracker:add_radius_blip(x,y,z,r,{style=0x4A60B7C0,color=Nav.COLORS.YELLOW})' 'id=ring(p,r,Nav.COLORS.YELLOW)'
+replace markers.luau 'Custom plates unavailable. Using stock symbols for tracked sites.' 'Custom plates unavailable.'
+replace markers.luau 'Map declined the turf war radius. Keeping the site icon.' 'No war radius on the map.'
+replace markers.luau 'Map declined the search radius. Keeping the search pin.' 'No search radius on the map.'
+replace markers.luau '        local a=searchArea
+' '        local p={x=x,y=y,z=z}
+        if r and far(p,r) then r=nil end
+        local a=searchArea
+'
+replace markers.luau '        if (w.options.near==true)~=near then restyle() end
+' '        if (w.options.near==true)~=near then restyle() end
+        px,py=x,y
 '
 replace markers.luau '        tracker:tick()
         checkRoute(w.t,x,y)
