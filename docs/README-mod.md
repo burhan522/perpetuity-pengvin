@@ -19,7 +19,7 @@ Perpetuity turns Story Mode into a running gang war: survivors remember you, riv
 
 - Load a Story Mode save and walk around for a few seconds.
 - Press **F1**, or hold **R3** and tap **D-pad Down**. (The Windows version uses F3, which is PengVIn's FPS display.) Another key can be picked in the mod under Options.
-- Each save slot has its own campaign. Back up your saves first; this is an alpha.
+- Each save has its own campaign, and it follows your playthrough: when the game writes another save file (autosave, a save made by hand), the campaign is kept there too. Back up your saves first; this is an alpha.
 - `licenses/GUIDE.md` is the original player guide.
 
 ## Settings

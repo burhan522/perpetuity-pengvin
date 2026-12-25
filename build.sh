@@ -247,6 +247,30 @@ replace runtime.luau '            services.waitFor(rt,log,reason)
             if rt.ready then stop() end
             if not rt.early and reason=="screen faded out" then rt.early=true enableFilter(true) end
             return'
+# One playthrough lies in several save files (autosave, saves made by hand): the campaign follows into the one written last
+replace runtime.luau '        events.on("inperpetuity.bank.ready",function(msg)' '        events.on("inperpetuity.slots.saved",function(r)
+            if type(r)=="table" and type(r.slot)=="string" and r.slot:match("^SARC%d%d%d%d$") then rt.follow=r.slot end
+        end)
+        events.on("inperpetuity.bank.ready",function(msg)'
+replace runtime.luau '        if slot then return true end
+        retry-=dt' '        if slot then
+            local to=rt.follow
+            if to==slot then rt.follow=nil
+            elseif to and w and journal and not journal.loading and not rt.blocked and not rt.awaiting then
+                rt.follow=nil
+                local from=slot
+                slot,detected=to,to
+                journal.dirty=true journal.reportsDirty=true rt.newsWritten=nil
+                if save() then log("Campaign follows the save / "..from.." -> "..to)
+                else slot,detected=from,from log("Campaign could not follow the save to "..to) end
+            end
+            return true
+        end
+        retry-=dt'
+replace runtime.luau '        local prefix=slot.."."
+' ''
+replace runtime.luau 'return vise.storage.get(prefix..k)' 'return vise.storage.get(slot.."."..k)'
+replace runtime.luau 'vise.storage.set(prefix..k,v)' 'vise.storage.set(slot.."."..k,v)'
 # Everything drawn goes through the language chosen in the mod settings (port/lang)
 replace display.luau 'local Display={}
 ' 'local Display={}

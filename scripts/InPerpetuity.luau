@@ -3323,6 +3323,9 @@ end)
 events.on("inperpetuity.settings",function(r)
 if type(r)=="table" and type(r.bank)=="boolean" then cfg.bank=r.bank cfg.fade=r.fade Display.language(r.language)ui.updates.set(r.language)end
 end)
+events.on("inperpetuity.slots.saved",function(r)
+if type(r)=="table" and type(r.slot)=="string" and r.slot:match("^SARC%d%d%d%d$")then rt.follow=r.slot end
+end)
 events.on("inperpetuity.bank.ready",function(msg)
 if type(msg)=="table" and msg.version==1 then rt.bankReady=true end
 end)
@@ -6322,7 +6325,19 @@ end
 slot,detected,loadNumber,retry,wait=nil,nil,gen,0,0
 rt.waiting=nil
 end
-if slot then return true end
+if slot then
+local to=rt.follow
+if to==slot then rt.follow=nil
+elseif to and w and journal and not journal.loading and not rt.blocked and not rt.awaiting then
+rt.follow=nil
+local from=slot
+slot,detected=to,to
+journal.dirty=true journal.reportsDirty=true rt.newsWritten=nil
+if save()then log("Campaign follows the save / "..from.." -> "..to)
+else slot,detected=from,from log("Campaign could not follow the save to "..to)end
+end
+return true
+end
 retry-=dt
 if gen>0 and retry<=0 and not detected then
 retry=1
@@ -6338,13 +6353,12 @@ return false
 end
 slot=detected
 rt.waiting=nil
-local prefix=slot.."."
 storage={
-get=function(k)return vise.storage.get(prefix..k)end,
+get=function(k)return vise.storage.get(slot.."."..k)end,
 set=function(k,v)
 local now=vise.perf.now_ms
 local t=now()
-local ok=vise.storage.set(prefix..k,v)
+local ok=vise.storage.set(slot.."."..k,v)
 local ms=now()-t
 if ms>=5 then log(string.format("Save %s %.1f ms",k,ms))end
 return ok

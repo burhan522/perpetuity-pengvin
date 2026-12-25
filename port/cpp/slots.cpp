@@ -16,6 +16,7 @@ namespace {
 
 constexpr std::string_view query_event = "inperpetuity.slots.query";
 constexpr std::string_view current_event = "inperpetuity.slots.current";
+constexpr std::string_view saved_event = "inperpetuity.slots.saved";
 constexpr std::string_view settings_event = "inperpetuity.settings";
 constexpr std::string_view language_event = "inperpetuity.language";
 constexpr std::string_view story_blob = "Save Game Data";
@@ -49,9 +50,34 @@ void on_read(std::uintptr_t, pengvin_utf8_t container, const pengvin_save_blobs_
         g_slots.loaded({reinterpret_cast<const char*>(container.data), container.len}, now_ms());
 }
 
+// The title keeps one playthrough in several containers: autosaves go to one, a save made by hand
+// to another. The campaign has to follow into the container that was written last.
+void on_write(std::uintptr_t, pengvin_utf8_t container, const pengvin_save_blobs_t* blobs) noexcept
+{
+    if (!blobs || !blobs->title_touches || !container.data)
+        return;
+    const pengvin_utf8_t data{reinterpret_cast<const std::uint8_t*>(story_blob.data()), story_blob.size()};
+    if (blobs->title_touches(blobs->ctx, data))
+        g_slots.writing({reinterpret_cast<const char*>(container.data), container.len});
+}
+
+void on_write_done(std::uintptr_t, pengvin_utf8_t container, bool accepted) noexcept
+{
+    if (container.data)
+        g_slots.written({reinterpret_cast<const char*>(container.data), container.len}, accepted);
+}
+
 // The launcher changes a setting on its own thread; the script hears of it on the next script tick.
 void VISE_CALL on_tick(void*, double) noexcept
 {
+    std::array<char, 9> saved{};
+    if (g_slots.take_saved(saved)) {
+        char json[32];
+        const int n = std::snprintf(json, sizeof(json), R"({"slot":"%s"})", saved.data());
+        if (g_vise.emit_event(saved_event, {json, static_cast<std::size_t>(n)},
+                              VISE_EVENT_EMIT_DEFERRED | VISE_EVENT_EMIT_EXCLUDE_SELF) != VISE_OK)
+            g_slots.untake(saved);
+    }
     if (!g_settings_due.exchange(false))
         return;
     char json[64];
@@ -102,6 +128,8 @@ extern "C" bool perpetuity_watch_saves(const pengvin_host_api_t* host)
     pengvin_save_watcher_t watcher{};
     watcher.size = sizeof(watcher);
     watcher.on_read = &on_read;
+    watcher.on_write = &on_write;
+    watcher.on_write_done = &on_write_done;
     g_watch = host->saves.watch(host->saves.ctx, &watcher, 0);
     return g_watch != 0;
 }
