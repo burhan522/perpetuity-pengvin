@@ -199,7 +199,7 @@ replace runtime.luau '            services.waitFor(rt,log,reason)
 node "$B/source/build.cjs" --release
 cp -a "$B/source/release/Perpetuity/scripts/." "$D/scripts/"; cp -a "$W/upstream/source/art/InPerpetuityFonts" "$D/scripts/"
 (cd "$W" && RUSTFLAGS="--remap-path-prefix=$W=perpetuity --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=cargo --remap-path-prefix=${RUSTUP_HOME:-$HOME/.rustup}=rustup" CARGO_TARGET_DIR=$W/target cargo build --release --locked)
-cp "$W/target/release/libperpetuity.so" "$W/mod.toml" "$D/"; cp "$W/docs/README-mod.md" "$D/README.md"
+cp "$W/target/release/libperpetuity.so" "$W/mod.toml" "$W/icon.svg" "$D/"; cp "$W/docs/README-mod.md" "$D/README.md"
 mkdir "$D/licenses"; cp "$W/LICENSE" "$D/LICENSE"; cp "$W/upstream/LICENSE" "$D/licenses/LICENSE-PERPETUITY.txt"; cp "$W/upstream/NOTICE.md" "$W/upstream/NOTICES.txt" "$W/upstream/GUIDE.md" "$D/licenses/"
 cp "$W/upstream/native/"LICENSE-*.txt "$D/licenses/"
 # The same scripts and licences also lie in the repository, so that PengVIn's mod browser can build it with cargo alone.
