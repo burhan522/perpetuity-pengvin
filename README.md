@@ -43,6 +43,8 @@ Logo, story, scripts and design are wShimp's. Playing on Windows? Get the origin
 
 ## Settings
 
+**Language** switches menus, messages, news and letters to English, Deutsch, Français, Español or Português (Brasil). It applies at once and leaves your campaign alone. Map labels stay English.
+
 **Pay earnings into BuckMe** pays what you earn into the character's bank account. Turn it off to keep the money inside the campaign.
 
 **Hide the base panel after 8 seconds** keeps the panel at a hostile base from staying on screen. It comes back when something changes.

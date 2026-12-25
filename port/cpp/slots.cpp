@@ -24,6 +24,7 @@ vise_handle_t g_query{};
 vise_handle_t g_tick{};
 std::atomic<bool> g_bank{true};
 std::atomic<bool> g_fade{true};
+std::atomic<unsigned> g_language{1}; // 1 is English
 std::atomic<bool> g_settings_due{true};
 
 std::uint64_t now_ms() noexcept
@@ -48,9 +49,9 @@ void VISE_CALL on_tick(void*, double) noexcept
 {
     if (!g_settings_due.exchange(false))
         return;
-    char json[48];
-    const int n = std::snprintf(json, sizeof(json), R"({"bank":%s,"fade":%s})", g_bank.load() ? "true" : "false",
-                                g_fade.load() ? "true" : "false");
+    char json[64];
+    const int n = std::snprintf(json, sizeof(json), R"({"bank":%s,"fade":%s,"language":%u})", g_bank.load() ? "true" : "false",
+                                g_fade.load() ? "true" : "false", g_language.load());
     if (g_vise.emit_event(settings_event, {json, static_cast<std::size_t>(n)},
                           VISE_EVENT_EMIT_DEFERRED | VISE_EVENT_EMIT_EXCLUDE_SELF) != VISE_OK)
         g_settings_due.store(true);
@@ -132,6 +133,12 @@ extern "C" void VISE_CALL perpetuity_vise_shutdown(const vise_host_api_v1*)
 extern "C" void perpetuity_set_fade(bool on)
 {
     g_fade.store(on);
+    g_settings_due.store(true);
+}
+
+extern "C" void perpetuity_set_language(unsigned n)
+{
+    g_language.store(n);
     g_settings_due.store(true);
 }
 

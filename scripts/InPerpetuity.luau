@@ -1969,6 +1969,8 @@ local Team=content.team
 
 local Interface=(function()
 local Display={}
+local Lang=(if type(vise)=="table" then require else cliModule)(if type(vise)=="table" then "inperpetuity_lang" else "./lib/inperpetuity_lang")
+Display.language=Lang.set
 local white,body,muted={.985,.987,1},{.862,.878,.91},{.659,.685,.737}
 local ink,panel,tile,rule={.058,.063,.08},{.105,.111,.139},{.166,.179,.216},{.216,.23,.26}
 local mint,gold,red={.30,.87,.70},{1,.76,.285},{1,.409,.383}
@@ -2047,6 +2049,7 @@ end
 
 function Display.draw(ui,v,angle)
 if not v.open and not v.toast and not v.notices and not v.tags and not v.contact and not v.talk and not v.ask and not v.siteCard and not v.diagnostic then return end
+ui=Lang.surface(ui)Lang.quiet=nil
 local sw,sh=ui.viewport_size()
 if sw<320 or sh<200 then return end
 local scale=math.min(sw*.90/1440,sh*.845/900)
@@ -2131,6 +2134,10 @@ end
 local onBlue=false
 local function label(s,x,y,w,c,f,align)
 if not s or s=="" then return end
+s=Lang.text(s)
+local before=Lang.quiet
+Lang.quiet=true
+if Lang.now and width(s,f)>w then f=face(18,true)end
 local hits=if c==ink or c==night then nil else mentions(s)
 s=fit(s,w,f)
 if align then x+=(w-width(s,f))*align end
@@ -2156,9 +2163,12 @@ start=h[2]+1
 end
 end
 draw(start,#s,c)
+Lang.quiet=before
 end
 local function paragraph(s,x,y,w,c,f,row,limit,align)
 local n,part=1,""
+s=Lang.text(s)
+Lang.quiet=true
 local hits=mentions(s)
 if hits then
 for _,h in ipairs(hits)do
@@ -2174,6 +2184,7 @@ y+=row n+=1 part=word
 else part=t end
 end
 label(part,x,y,w,c,f,align)
+Lang.quiet=nil
 return y+row
 end
 local function attitude(d)
@@ -2596,7 +2607,7 @@ local w,h=math.round(math.min(40+dx,s[3])*step)-x,math.round((s[2]+1)*step)-y
 if w>0 and h>0 then ui.draw_rect(px+x,py+y,w,h,s[4],s[5],s[6],1,0)end
 end
 end
-return content.inbox(v,portrait,rect,dot,line,label,paragraph,face,width,rail,listRow,
+return content.inbox(Lang.letter(v),portrait,rect,dot,line,label,paragraph,face,width,rail,listRow,
 white,body,muted,ink,panel,tile,rule,focusBlue,pink,mint,gold,red,scale,drawContact)
 end
 local function affiliation(p)
@@ -3315,7 +3326,7 @@ if type(r)=="table" and r.generation==loadNumber and loadNumber>0 and type(r.slo
 and r.slot:match("^SARC%d%d%d%d$")then detected=r.slot end
 end)
 events.on("inperpetuity.settings",function(r)
-if type(r)=="table" and type(r.bank)=="boolean" then cfg.bank=r.bank cfg.fade=r.fade end
+if type(r)=="table" and type(r.bank)=="boolean" then cfg.bank=r.bank cfg.fade=r.fade Display.language(r.language)end
 end)
 events.on("inperpetuity.bank.ready",function(msg)
 if type(msg)=="table" and msg.version==1 then rt.bankReady=true end

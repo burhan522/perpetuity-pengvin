@@ -210,7 +210,39 @@ replace runtime.luau '            services.waitFor(rt,log,reason)
             if rt.ready then stop() end
             if not rt.early and reason=="screen faded out" then rt.early=true enableFilter(true) end
             return'
+# Everything drawn goes through the language chosen in the mod settings (port/lang)
+replace display.luau 'local Display={}
+' 'local Display={}
+local Lang=(if type(vise)=="table" then require else cliModule)(if type(vise)=="table" then "inperpetuity_lang" else "./lib/inperpetuity_lang")
+Display.language=Lang.set
+'
+replace display.luau '    local sw,sh=ui.viewport_size()
+    if sw<320' '    ui=Lang.surface(ui) Lang.quiet=nil
+    local sw,sh=ui.viewport_size()
+    if sw<320'
+replace display.luau '        -- Keep family-colored names legible' '        s=Lang.text(s)
+        local before=Lang.quiet
+        Lang.quiet=true
+        -- A translation that is too long gets the small face before it is cut off.
+        if Lang.now and width(s,f)>w then f=face(18,true) end
+        -- Keep family-colored names legible'
+replace display.luau '        draw(start,#s,c)
+    end' '        draw(start,#s,c)
+        Lang.quiet=before
+    end'
+replace display.luau '        local n,part=1,""
+        local hits' '        local n,part=1,""
+        s=Lang.text(s)
+        Lang.quiet=true
+        local hits'
+replace display.luau '        label(part,x,y,w,c,f,align)
+        return y+row' '        label(part,x,y,w,c,f,align)
+        Lang.quiet=nil
+        return y+row'
+replace display.luau 'content.inbox(v,' 'content.inbox(Lang.letter(v),'
+replace runtime.luau 'cfg.bank=r.bank cfg.fade=r.fade end' 'cfg.bank=r.bank cfg.fade=r.fade Display.language(r.language) end'
 node "$B/source/build.cjs" --release
+cp "$W/port/lang/"*.luau "$B/source/release/Perpetuity/scripts/lib/"
 cp -a "$B/source/release/Perpetuity/scripts/." "$D/scripts/"; cp -a "$W/upstream/source/art/InPerpetuityFonts" "$D/scripts/"
 (cd "$W" && RUSTFLAGS="--remap-path-prefix=$W=perpetuity --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=cargo --remap-path-prefix=${RUSTUP_HOME:-$HOME/.rustup}=rustup" CARGO_TARGET_DIR=$W/target cargo build --release --locked)
 cp "$W/target/release/libperpetuity.so" "$W/mod.toml" "$W/icon.svg" "$D/"; cp "$W/docs/README-mod.md" "$D/README.md"

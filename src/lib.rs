@@ -12,6 +12,7 @@ unsafe extern "C" {
     fn perpetuity_unwatch_saves();
     fn perpetuity_set_bank(on: bool);
     fn perpetuity_set_fade(on: bool);
+    fn perpetuity_set_language(n: u32);
     fn perpetuity_vise_init(host: *const c_void, info: *mut c_void) -> i32;
     fn perpetuity_vise_shutdown(host: *const c_void);
 }
@@ -24,6 +25,11 @@ unsafe extern "C" fn on_bank(_user: usize, _id: ConfigId, value: bool) {
 unsafe extern "C" fn on_fade(_user: usize, _id: ConfigId, value: bool) {
     // SAFETY: only stores two atomics.
     unsafe { perpetuity_set_fade(value) };
+}
+
+unsafe extern "C" fn on_language(_user: usize, _id: ConfigId, value: u32) {
+    // SAFETY: only stores two atomics.
+    unsafe { perpetuity_set_language(value + 1) };
 }
 
 struct Perpetuity {
@@ -50,6 +56,18 @@ impl NativeMod for Perpetuity {
 
     fn register(&self, host: Host) -> Result<(), String> {
         let config = host.config();
+        if let Some(id) = config.register_choice(
+            "language",
+            "Language",
+            "Menus, messages, news and letters of Perpetuity.",
+            &["English", "Deutsch", "Francais", "Espanol", "Portugues (Brasil)"],
+            0,
+            Some(on_language),
+            0,
+        ) {
+            // SAFETY: as in `on_language`.
+            unsafe { perpetuity_set_language(config.get_choice(id) + 1) };
+        }
         if let Some(id) = config.register_bool(
             "bank_payouts",
             "Pay earnings into BuckMe",
