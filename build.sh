@@ -101,7 +101,7 @@ replace markers.luau '    function m.update(w,pin,x,y,actor,tx,ty,tz,focus)
         near=not near
         for _,r in pairs(funerals) do remove(r) end
         table.clear(funerals)
-        m.encounter() clearEscort() m.clearLeader() m.resetSites()
+        m.encounter() clearEscort() m.clearLeader() m.resetSites() showZone() radius(0)
         remove(contract) contract=nil
         for _,h in pairs(styles) do if h then pcall(api.style_remove,h) end end
         table.clear(styles)
@@ -181,6 +181,8 @@ replace notices.luau 'function N.tick(vise,w,rt,ui,notify)
         end
     end
 '
+# Cards always sit above the game's own phone messages in the bottom right corner
+replace display.luau 'local bottom=if v.contact or v.ask then 242 else 36' 'local bottom=242'
 # The first registration makes VISE patch the game (about 110 ms): do it behind the black loading screen
 replace runtime.luau '    local function enableFilter()
         if filterToken or w.t<(rt.nextHook or 0) then return end

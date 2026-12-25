@@ -5247,7 +5247,7 @@ local function restyle()
 near=not near
 for _,r in pairs(funerals)do remove(r)end
 table.clear(funerals)
-m.encounter()clearEscort()m.clearLeader()m.resetSites()
+m.encounter()clearEscort()m.clearLeader()m.resetSites()showZone()radius(0)
 remove(contract)contract=nil
 for _,h in pairs(styles)do if h then pcall(api.style_remove,h)end end
 table.clear(styles)

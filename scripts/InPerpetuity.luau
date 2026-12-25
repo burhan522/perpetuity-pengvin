@@ -2347,7 +2347,7 @@ reserve(left,top,46*scale)
 rect(0,0,span,46,night,23,.82)
 label(prompt,0,11,span,white,f,.5)
 end
-local bottom=if v.contact or v.ask then 242 else 36
+local bottom=242
 if v.diagnostic then
 left=sw-477*scale
 top=sh-(bottom+120)*scale
