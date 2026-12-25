@@ -1,4 +1,4 @@
--- Perpetuity 0.5.14 | GTA VI story mode | R3 + D-pad Down or F3 (default)
+-- Perpetuity 0.5.16 | GTA VI story mode | R3 + D-pad Down or F3 (default)
 
 local Settings=(function()
 -- Perpetuity | Offline Story Mode | GTA VI 1.0.2.1 + VISE 0.9.7
@@ -37,8 +37,14 @@ local Systems=(function()
 local function campaign(C,cfg)
 local S={}
 local E=if personnel then personnel.encounters else require("./encounters")
-S.loss=E.loss
-S.memorial=E.memorial
+local enabled=(if components then components.features else require("./features")).on
+S.enabled=enabled
+function S.loss(w,...)
+if enabled(w,"funerals")then return E.loss(w,...)end
+end
+function S.memorial(w,...)
+if enabled(w,"funerals")then return E.memorial(w,...)end
+end
 local bank=(if personnel then personnel.economy else require("./economy"))(C,cfg)
 S.bank=bank
 local city=(if content then content.chronicle else require("./chronicle"))(C,S)
@@ -118,11 +124,12 @@ end
 return list
 end
 function S.fileReport(w,e)
+if not enabled(w,"news")then return end
 table.insert(w.news,1,e)
 if#w.news>100 then table.remove(w.news)end
 end
 function S.news(w,from,body,site,context,facts)
-if not w.news then return end
+if not w.news or not enabled(w,"news")then return end
 local e={who=from,text=body,time=math.floor(w.t)}
 if site and S.public(e)then
 local b=w.bases[site]
@@ -571,7 +578,7 @@ S.say(w,"Contracts",why)
 end
 
 function S.pass(w)
-if not w.job then return end
+if not w.job or(not w.job.active and not enabled(w,"contracts"))then return end
 local j=w.job
 if not j.hunt and not j.active and S.contractChoice and S.live(w,j)then S.contractChoice(w.bases[j.site].head,j.site,"pass")end
 retire(w,if j.active then "Contract closed." else "I'll check back in two hours.",if j.active then "Abandoned" else "Passed")
@@ -639,7 +646,7 @@ w.feed[1].letter="offer"
 if cfg.autoAccept then S.accept(w)end
 end
 function S.offer(w,_x,_y,prior)
-if w.job or(w.offerWorld and w.world<w.offerWorld)then return end
+if not enabled(w,"contracts")or w.job or(w.offerWorld and w.world<w.offerWorld)then return end
 w.offerWorld=nil w.offerInterval=nil
 if cfg.hunts then
 local j=w.retired
@@ -717,7 +724,7 @@ end
 
 function S.accept(w)
 local j=w.job
-if not S.live(w,j)or j.active then return false end
+if not enabled(w,"contracts")or not S.live(w,j)or j.active then return false end
 if(w.claim and w.claim.site==j.site)or(w.war and w.war.site==j.site)then return false end
 if j.hunt then
 j.active=true
@@ -1042,6 +1049,7 @@ local odds,n,total=S.odds(cl)
 return "Takeover "..odds..(if odds==100 then "% guaranteed" else "% likely").."   /   "..n.." of "..total.." cleared"
 end
 function S.takedown(w,i,uid,guards,tasks)
+if not enabled(w,"claims")then return false end
 local b=w.bases[i]
 if b.vacantUntil or b.head.due or b.owner==CREW or b.head.uid~=uid or w.claim then return false end
 if w.war and w.war.site==i then w.war=nil w.warAt=w.t+cfg.warGap end
@@ -1189,7 +1197,7 @@ return if short then "In "..t else t.." from now"
 end
 local function raidTarget(w,id,source,k,b)
 if b.vacantUntil or b.head.due or b.owner==id then return false end
-if b.owner==CREW and(not cfg.allowRaids or crew.protected(w,k)or w.t-b.since<cfg.safeTime)then return false end
+if b.owner==CREW and(not enabled(w,"raids")or not cfg.allowRaids or crew.protected(w,k)or w.t-b.since<cfg.safeTime)then return false end
 if w.job and w.job.site==k and(w.job.active or source)then return false end
 return not w.claim or w.claim.site~=k
 end
@@ -1200,6 +1208,7 @@ local d=if x and y then math.sqrt((p.x-x)^2+(p.y-y)^2)else 0
 return math.round(cfg.warWindow*(300+math.min(120,d*.015))/180)
 end
 function S.contest(w,source,x,y)
+if not enabled(w,"wars")then return end
 if w.war or w.plan then clearHomeRaid(w)return end
 if not source then w.warAt=w.t+cfg.warGap end
 local options={}
@@ -1287,19 +1296,19 @@ if old and old~="Refused to talk" then r.answer..="\n"..old end
 end
 local function knowsPlan(w,id)
 local event=w.war or w.plan
-if cfg.wars and event and not homeRaid(w,event)and(event.attacker==id or w.bases[event.site].owner==id)then return true end
+if cfg.wars and enabled(w,"wars")and event and not homeRaid(w,event)and(event.attacker==id or w.bases[event.site].owner==id)then return true end
 if S.memorial then
 local loss,spot=S.memorial(w,id)
 if loss and spot and not loss.revealed then return true,loss,spot end
 end
-if not cfg.wars or event or not activeSite(w,id)then return false end
+if not cfg.wars or not enabled(w,"wars")or event or not activeSite(w,id)then return false end
 for k,b in ipairs(w.bases)do
 if raidTarget(w,id,true,k,b)then return true end
 end
 return false
 end
 function S.questionChance(w,person,id,role,topic,score,r)
-if not person or not w.families[id]or id==CREW then return 0,"unknown" end
+if not enabled(w,"questions")or not person or not w.families[id]or id==CREW then return 0,"unknown" end
 local q=subject[topic]or 1
 local answers,due=S.answers(r)
 if answers[q]==-1 then return 0,"told" end
@@ -1635,7 +1644,7 @@ S.say(w,"Wire",C.groups[b.owner].label.." patrol spotted up ahead.")
 end
 end
 function S.event(w,x,y,z,owner,model,meeting,visiting,quietOnly,defer,mystery,service)
-if w.event or w.claim or S.nearWar(w,x,y)then return end
+if not enabled(w,"street")or w.event or w.claim or S.nearWar(w,x,y)then return end
 local job=w.job and not w.job.hunt and w.job.active and w.job
 if job then
 local home=C.sites[job.site]
@@ -1677,7 +1686,7 @@ local funeral,loss
 if service then
 if not mystery or not visiting or job or quietOnly or meeting then return end
 local place
-loss,place,funeral=E.memorial(w,service.owner,x,y)
+loss,place,funeral=S.memorial(w,service.owner,x,y)
 if not loss or loss~=service or not available(funeral,w.bases[funeral])
 or(x-place.x)^2+(y-place.y)^2>20^2 then return end
 remembered=nil
@@ -1756,6 +1765,12 @@ if job then w.event.job=job.uid end
 if quiet then w.event.quiet=true w.event.friend=friend end
 w.event.visiting=visiting or nil
 if mystery and visiting and not reprisal and not quiet and not job then E.choose(w,w.event,person,remembered,pick,S,loss)end
+local kind=w.event.kind
+if(kind=="DriveBy" and not enabled(w,"drive"))or
+((kind=="Ambush" or kind=="Reprisal" or(kind=="DriveBy" and w.event.personal))and not enabled(w,"revenge"))then
+w.event.kind=if w.event.rival then "Skirmish" else "Patrol"
+w.event.personal=nil
+end
 bank.plan(w,w.event)
 local pending=w.event
 local function commit(actors)
@@ -1837,16 +1852,19 @@ if not w.raidClock then
 w.raidClock=1
 if not w.war then w.warAt=w.t+cfg.warGap end
 end
+if not enabled(w,"wars")and not w.war then w.warAt+=dt end
 if w.plan and not w.plan.at then
 w.plan.starts=nil
 w.plan.at=raidDate(w)
 end
-if cfg.hunts and cfg.encounters and not fighting then S.intrigue(w,x,y)end
-if not fighting and not w.event then
+if cfg.hunts and cfg.encounters and enabled(w,"intrigue")and not fighting then S.intrigue(w,x,y)end
+if enabled(w,"street")and not fighting and not w.event then
 w.tension=math.min(100,w.tension+dt*(cfg.tensionRise+(if night then 2 else 0)+math.min(w.rep/5,3))/60)
 end
 local receipts
+local sites,income=enabled(w,"sites"),enabled(w,"income")
 for i,b in ipairs(w.bases)do
+if not sites then b.paidAt+=dt continue end
 if C.sites[i].retired or b.tasks then continue end
 if b.vacantUntil then
 if w.world>=b.vacantUntil then
@@ -1861,6 +1879,7 @@ end
 continue
 end
 if b.head.due or b.head.rankAt then staff(w,i,b)end
+if b.owner==CREW and not income then b.paidAt+=dt continue end
 local elapsed=math.floor((w.t-b.paidAt)/cfg.payEvery)
 if elapsed>=1 then
 local amount=C.sites[i].rate*elapsed
@@ -1887,7 +1906,7 @@ end
 if w.war and w.t>=w.war.ends and not liveRaid then S.resolve(w,nil)end
 if w.job and not S.live(w,w.job)then unavailable(w,w.job.site,w.job.uid)end
 if w.plan then updatePlan(w,x,y)end
-if cfg.wars and not w.war and not w.plan and w.t>=w.warAt then S.contest(w,nil,x,y)end
+if cfg.wars and enabled(w,"wars")and not w.war and not w.plan and w.t>=w.warAt then S.contest(w,nil,x,y)end
 if not w.job and w.t>=w.offerAt then S.offer(w,x,y)end
 end
 
@@ -2912,53 +2931,81 @@ end
 
 if v.settings then
 local s,k=v.settings,v.selected
-local groups={[1]="Map and names",[8]="Alerts and contracts",[12]="System"}
+local groups=v.featureGroups or{[1]="Gameplay and display",[9]="Alerts and contracts",[13]="System"}
 local switches=Display.switches or{}
 Display.switches=switches
-local y=114
+local y=if v.featureGroups then 119 else 106
+local group,selectedGroup
 for i,opt in ipairs(s)do
 if groups[i]then
+group=groups[i]
 label(groups[i],57,y+7,370,muted,face(20,true))
-if i==12 then
-label("Updates via Install Perpetuity.exe",151,y+8,306,muted,face(17))
+if not v.featureGroups and i==13 then
 label(v.slot,461,y+8,194,muted,face(19),1)
-label("v0.5.14",662,y+8,98,muted,face(19),1)
+label("v"..v.installed,662,y+8,98,muted,face(19),1)
 end
-y+=30
+y+=if v.featureGroups then 30 else 27
 end
-if i==k then listRow(i,k,y,738,35)
+local danger=not v.featureGroups and i==#s
+if i==k then selectedGroup=group listRow(i,k,y,738,if v.featureGroups then 34 else 33)
 elseif not groups[i]and i~=k+1 then line(58,y-2,760,y-2,rule)end
-label(opt[1],58,y+5,363,if i==#s then red else white,face(24,i==k))
+label(opt[1],58,y+5,363,if danger then red elseif v.featureGroups and opt[4]then muted else white,face(24,i==k))
 local value=opt[2]
-if i>=8 and(value=="On" or value=="Off")then
+if(v.featureGroups or i>=9)and(value=="On" or value=="Off")then
 local target=if value=="On" then 1 else 0
-local p=if onBlue then target+((switches[i]or target)-target)*.68 else target
-switches[i]=p
+local channel=if v.featureGroups then -i else i
+local p=if onBlue then target+((switches[channel]or target)-target)*.68 else target
+switches[channel]=p
 rect(702,y+3,58,31,{.29-.1*p,.3+.49*p,.33+.05*p},16)
 dot(718+26*p,y+18.5,12.5,white)
-elseif i==14 then
+elseif i==1 or i==15 then
 local ink=if i==k then white else muted
 line(748,y+12,754,y+18,ink,2)
 line(754,y+18,748,y+24,ink,2)
 else
 local editing=i==k and v.editing
-label(if editing then "<   "..value.."   >" else value,420,y+6,340,if i==#s then red else body,small,1)
+label(if editing then "<   "..value.."   >" else value,420,y+6,340,if danger then red else body,small,1)
 end
 onBlue=false
-y+=36
+y+=if v.featureGroups then 36 else 33
 end
 local opt=s[k]
-label(groups[if k>=12 then 12 elseif k>=8 then 8 else 1],853,140,530,pink,face(20,true))
+label(selectedGroup,853,140,530,pink,face(20,true))
 label(opt[1],852,175,536,white,if width(opt[1],big)>536 then strong else big)
-local nextY=paragraph(opt[3],853,231,534,body,small,29,7)
+local nextY=paragraph(opt[3],853,231,534,if v.update and v.update.state=="Update available" then gold else body,small,29,7)
+if v.update then
+local u=v.update
+line(853,nextY+16,1387,nextY+16,rule)
+label("Installed",853,nextY+36,196,muted,small)
+label(v.installed.." Alpha",1050,nextY+36,337,white,small,1)
+label("Latest release",853,nextY+75,196,muted,small)
+label(u.latest or "Unknown",1050,nextY+75,337,if u.latest then mint else muted,small,1)
+if u.notes then
+label("Release notes",853,nextY+141,534,pink,face(24,true))
+paragraph(u.notes,853,nextY+185,534,body,small,29,8)
+end
+return
+end
+if v.featureGroups then
+line(853,nextY+16,1387,nextY+16,rule)
+label(opt[2],853,nextY+38,530,if opt[2]=="On" then mint else muted,face(28,true))
+paragraph(v.featureNote or "Saved separately for each Story Mode slot.",853,nextY+92,531,if v.featureNote then gold else muted,small,29,4)
+return
+end
+if k==1 then
+line(853,nextY+16,1387,nextY+16,rule)
+label("Contracts only",853,nextY+41,530,mint,face(25,true))
+paragraph("Play John Dog's jobs without running territory, gang wars or street encounters. Switch back to restore your choices.",853,nextY+86,531,body,small,29,5)
+return
+end
 if k==#s then
 line(853,nextY+16,1387,nextY+16,rule)
 label("Campaign",853,nextY+33,230,muted,small)
 label(v.slot,1089,nextY+33,297,white,small,1)
 return
 end
-if k==14 then return end
-if k==15 then
+if k==15 then return end
+if k==16 then
 local x=853
 for _,key in ipairs(v.hotkeys)do
 local span=if#key<3 then 72 else 140
@@ -2977,15 +3024,15 @@ local valueColor=if opt[2]=="On" then mint elseif opt[2]=="Off" then muted else 
 label(opt[2],1077,458,310,valueColor,face(24,true),1)
 line(853,498,1387,498,rule)
 local x=1120
-if k>=2 and k<=7 then
+if k>=3 and k<=8 then
 rect(853,520,534,165,panel,17)
-if s[2][2]=="Off" and k<=5 then
+if s[3][2]=="Off" and k<=6 then
 label("Floating names are off",854,603,532,muted,small,.5)
 else
-local who=s[3][2]
+local who=s[4][2]
 local all=who=="Everyone nearby"
 local target=who=="Contract targets"
-if k==7 then
+if k==8 then
 for _,d in ipairs({-1,1})do line(x+188*d,650,x+235*d,650,muted,2)end
 end
 alpha=v.opacity
@@ -2995,23 +3042,23 @@ job=target,disposition=if all then "Likes you" else "Hates you",
 x=(left+x*scale)/sw,y=(top+650*scale)/sh}})
 alpha=1
 end
-if k>=4 then
-local n=if k==4 then(v.opacity-.2)/.8 elseif k==5 then(tonumber(opt[2]:match("%d+"))-15)/45
-elseif k==6 then(v.nameSize-70)/60 else(v.nameHeight+20)/80
+if k>=5 then
+local n=if k==5 then(v.opacity-.2)/.8 elseif k==6 then(tonumber(opt[2]:match("%d+"))-15)/45
+elseif k==7 then(v.nameSize-70)/60 else(v.nameHeight+20)/80
 rect(874,707,492,7,rule,4)
 rect(874,707,492*n,7,pink,4)
 dot(874+492*n,711,12,white)
-label(({"20%","15 m","70%","-20"})[k-3],865,734,115,muted,face(18))
-label(({"100%","60 m","130%","+60"})[k-3],1262,734,115,muted,face(18),1)
+label(({"20%","15 m","70%","-20"})[k-4],865,734,115,muted,face(18))
+label(({"100%","60 m","130%","+60"})[k-4],1262,734,115,muted,face(18),1)
 end
-elseif k==1 or k==11 or opt[1]=="Contract sites" then
+elseif k==2 or k==12 or opt[1]=="Contract sites" then
 rect(853,522,534,211,panel,17)
 for _,d in ipairs({-174,-75,35,151})do line(x+d,526,x+d+44,729,rule,8)end
 line(857,652,1383,573,rule,11)
 line(857,725,1383,646,rule,7)
-if k~=11 then
+if k~=12 then
 content.emblems.mask(955,660,19,{.32,.87,1},night,rect,dot,line)
-if k==1 then badge("Planned",x,610,20)end
+if k==2 then badge("Planned",x,610,20)end
 if opt[2]:find("^All")then
 content.emblems.draw("M7",1034,569,19,colors.M7,rect,dot,line)
 content.emblems.draw("Crew",1280,650,19,mint,rect,dot,line)
@@ -3025,11 +3072,11 @@ label("?",x-18,613,36,night,face(28,true),.5)
 end
 else
 local sample=({
-[9]={"BuckMe","Last credit   +$120"},[10]={"Search area","Look for the person in the letter."},
-[13]={"Menu open","New message from John Dog","Promotion, loss or revenge"},
-[12]={"Nova Auto Junkyard","GTA tasks 3   /   Regroup no","Defenders 8   /   Reassigned 0   /   Raiders 0"}})[k]
+[10]={"BuckMe","Last credit   +$120"},[11]={"Search area","Look for the person in the letter."},
+[14]={"Menu open","New message from John Dog","Promotion, loss or revenge"},
+[13]={"Nova Auto Junkyard","GTA tasks 3   /   Regroup no","Defenders 8   /   Reassigned 0   /   Raiders 0"}})[k]
 if opt[2]=="Off" then label("Hidden during play",854,556,532,muted,small,.5)
-elseif k==8 then
+elseif k==9 then
 left+=925*scale top+=522*scale
 sites.draw({id="M7",owner="M7",title="Nova Auto Junkyard",action="Alerted",status="Leader active",remaining=8},
 face,width,rect,dot,line,label,content.emblems,colors,night,white,body,mint,red,gold)
@@ -3067,6 +3114,7 @@ local Start=(function()
 local function launch(vise,C,cfg,S,Display,Nav,NPC,Input,GameKit)
 local CREW=C.player
 local services=content.services
+local enabled=S.enabled
 local Incident,Ownership=personnel.encounters,personnel.ownership
 S.storyApi=vise.story
 Display.useGroups(C.groups)
@@ -3105,6 +3153,7 @@ local recovering
 local retry,wait=0,0
 local filters={"All","Gang","Civilian","Animal","Dead","Rivals"}
 local ui={choice=0,mail=1,filter=1,order=1,family=1,rank=1,person=1,open=false,tab=1,option=1,fam=1,feed=1,gamepad=false}
+ui.updates=components.options.updates(vise)
 local defaults=table.clone(ui)
 local blockGame,guardKeys=ControlPass(vise,log)
 local padInput=Controller(vise.input,cfg,call,log,vise.events)
@@ -3208,6 +3257,7 @@ log(rt.blocked)
 return false
 end
 w=value or S.new(seed+tonumber(slot:sub(5))*1009)
+if type(w.features)~="table" then w.features=nil end
 if value then S.retireSites(w)end
 rt.takes=nil rt.arrivals=nil
 crewLabel()
@@ -3217,7 +3267,7 @@ S.bindNames(w,journal)
 S.updateNames(w)
 Mail.init(w)
 local read,news=pcall(storage.get,"worldNews")
-w.news=if value and read and type(news)=="table" and news[1]then news else table.clone(w.feed)
+w.news=if value and read and type(news)=="table" then news elseif enabled(w,"news")then table.clone(w.feed)else{}
 Notices.reset(w,rt)
 if vise.story and vise.story.flow_refresh then pcall(vise.story.flow_refresh)end
 if w.job then
@@ -3240,22 +3290,7 @@ end
 end
 end
 S.upgradeMembers(w,journal.index)
-local o=if type(w.options)=="table" then w.options else{}
-local prev=tonumber(o.names)or 2
-local names=if o.labelVersion==3 then prev elseif prev==1 then 1 elseif o.labelVersion==2 and prev>2 then 3 else 2
-local who=if o.labelVersion==3 then tonumber(o.who)or 1 elseif o.labelVersion~=2 then 1 elseif prev==3 then 4 elseif prev==4 then 3 else 1
-w.options={sites=o.sites~=false,names=math.clamp(math.floor(names),1,3),who=math.clamp(math.floor(who),1,4),labelVersion=3,alerts=o.alerts~=false,receipts=o.receipts~=false}
-w.options.opacity=math.clamp(math.floor((tonumber(o.opacity)or 100)/10+.5)*10,20,100)
-w.options.nameRange=C.nameRanges[table.find(C.nameRanges,o.nameRange)or 1]
-w.options.nameSize=C.nameSizes[table.find(C.nameSizes,o.nameSize)or 3]
-w.options.nameHeight=C.nameHeights[table.find(C.nameHeights,o.nameHeight)or 3]
-w.options.discovered=o.discovered==true
-w.options.searchTips=o.searchTips~=false
-w.options.easy=o.easy==true
-w.options.near=o.near==true
-w.options.diagnostics=o.diagnostics==true
-w.options.sounds=o.sounds~=false
-w.options.menuKey=padInput.bind(o.menuKey)
+components.options.load(w,padInput,C)
 w.requestNo=math.max(w.requestNo or 0,highWater)
 highWater=w.requestNo
 rt.alertSeq=w.seq
@@ -3525,7 +3560,7 @@ end
 local function onSpawn(q)
 if not rt.ready or not w or q.source~="game_hook" or not q.x or not q.y or not q.z then return end
 local original=norm(q.original_model or q.model)
-if((cfg.encounters and cfg.streetGroups)or(w.job and w.job.active))and Ambient[original]and original==norm(q.model)then
+if((cfg.encounters and cfg.streetGroups and enabled(w,"street"))or(w.job and w.job.active))and Ambient[original]and original==norm(q.model)then
 if not excluded(q.x,q.y)then
 local points=rt.civilianSites or{}
 if#points>=64 then table.remove(points,1)end
@@ -3536,13 +3571,14 @@ return
 end
 local spec=modelRole[original]
 if not spec or original~=norm(q.model)then return end
-local placed=outside.locate(original,q.x,q.y,q.z)
+local sites=enabled(w,"sites")
+local placed=sites and outside.locate(original,q.x,q.y,q.z)
 if placed and C.sites[placed].owner==spec.owner and w.bases[placed].owner~=spec.owner then
 return outside.swap(w,q,placed,spec)
 end
 local i=localSite(q.x,q.y,spec.owner)
 if not i then
-if cfg.encounters and not w.event and not rt.enc and not rt.street and w.t>=w.encounterAt and w.tension>=w.fire
+if cfg.encounters and enabled(w,"street")and not w.event and not rt.enc and not rt.street and w.t>=w.encounterAt and w.tension>=w.fire
 and not w.claim and not(w.job and w.job.active and not w.job.hunt)and services.clearOfHunt(rt,q.x,q.y)then
 local d=distance(rt.x,rt.y,rt.z,q)
 if d>25 and d<110 then
@@ -3551,6 +3587,7 @@ end
 end
 return
 end
+if not sites then return end
 local b=w.bases[i]
 if b.vacantUntil or(b.head.due and not b.tasks and spec.slot==1)then return "block" end
 if outside.independent and b.owner==CREW then
@@ -3627,6 +3664,7 @@ end
 end
 end
 for i,b in ipairs(w.bases)do
+if not enabled(w,"sites")then break end
 local origin=C.sites[i]
 if origin.retired or b.vacantUntil or b.owner=="Vacant" then continue end
 local near=distance(rt.x,rt.y,rt.z,origin)
@@ -3936,7 +3974,7 @@ rt.binoculars=lens
 survey(people,nil)
 end
 local retained=o.names==2 and not focus and not lens and next(people.identified)~=nil
-local mode=if o.names==3 or focus or lens or retained then o.who else 0
+local mode=if o.names==3 or focus or lens or retained then(if enabled(w,"only")then 4 else o.who)else 0
 if mode~=rt.labelMode or focus~=rt.ability then fresh=true end
 rt.labelMode=mode rt.ability=focus
 if fresh then
@@ -4394,7 +4432,7 @@ local x,y=GameKit.world_to_screen(p.x,p.y,p.z+1)
 return not(x and y and x>=0 and x<=1 and y>=0 and y<=1)
 end
 local function beginVisit(nearSite)
-if not cfg.encounters or not cfg.streetGroups or w.claim or w.event or rt.street or rt.enc then return end
+if not cfg.encounters or not cfg.streetGroups or not enabled(w,"street")or w.claim or w.event or rt.street or rt.enc then return end
 local j=w.job and not w.job.hunt and w.job.active and w.job
 local home=j and distance(rt.x,rt.y,rt.z,C.sites[j.site])
 local field=j and j.outing and home<=1250
@@ -5043,10 +5081,10 @@ end
 if a then
 if lostHead then a.leaderDown=true end
 a.absent=not headReady
-if lostHead and playerKill and hostile then a.playerClaim=true end
+if lostHead and playerKill and hostile and enabled(w,"claims")then a.playerClaim=true end
 if leaving then
 residents(s,a,true)
-if a.playerClaim then claimSite(s)end
+if a.playerClaim and enabled(w,"claims")then claimSite(s)end
 return
 end
 s.defenseSize=math.max(s.defenseSize or 0,a.lost+defenders+resting)
@@ -5059,7 +5097,7 @@ and(a.lost>=(a.posts or 3)or(s.guardFailures or 0)>=3)
 and#rt.actors==sampled and(not s.wave or s.wave:pending_count()==0)
 local repelled=not raider and a.wave and a.defeated>=a.wave
 if repelled or(raider and cleared)then
-if a.playerClaim then claimSite(s)
+if a.playerClaim and enabled(w,"claims")then claimSite(s)
 else S.resolve(w,not repelled)end
 end
 if not w.war then
@@ -5087,7 +5125,7 @@ end
 end
 end
 if lostHead then
-if hostile and playerKill then claimSite(s)
+if hostile and playerKill and enabled(w,"claims")then claimSite(s)
 else S.successor(w,i,b.head.uid)end
 elseif not leaving and not ui.open and not ui.talk then
 content.activity(w,s,rt,NPC,call,exists,dead)
@@ -5130,31 +5168,11 @@ rt.leadPin=if rt.pin and S.informed(w,rt.pin)then{site=rt.pin,uid=b.head.uid}els
 end
 end
 elseif ui.tab==7 then
-local o=w.options
-if ui.option==1 then o.near,o.sites=o.sites and not o.near,not o.near map.resetSites(w.job and w.job.active and w.job.site)
-elseif ui.option>=2 and ui.option<=7 or ui.option==15 then
-if not ui.setting then ui.setting=table.clone(o)return end
-w.options=ui.setting
-if ui.option==15 then
-if not save()then w.options=o return end
-padInput.bind(w.options.menuKey,rt.notices)
-ui.setting=nil
-return
-end
-ui.setting=nil
-elseif ui.option==8 then o.alerts=not o.alerts rt.notices=nil
-elseif ui.option==9 then o.receipts=not o.receipts
-elseif ui.option==10 then
-if cfg.hunts then o.searchTips=o.searchTips==false else S.filterOffers(w,not o.discovered)end
-elseif ui.option==11 then o.easy=not o.easy
-elseif ui.option==12 then o.diagnostics=not o.diagnostics
-elseif ui.option==13 then o.sounds=not o.sounds
-else return end
-save()
+components.options.apply(ui,w,S,cfg,map,save,padInput,rt)
 end
 end
 local function selectTab(delta)
-ui.restartConfirm=nil ui.restartError=nil
+ui.restartConfirm=nil ui.restartError=nil ui.features=nil ui.featureError=nil
 ui.raidOrder=nil ui.team=nil ui.naming=nil ui.atlas=nil ui.legend=nil ui.siteAction=nil ui.filterCursor=nil ui.setting=nil
 ui.inspect=nil ui.angle=.38
 ui.findCol=nil ui.pick=nil
@@ -5277,6 +5295,7 @@ if not ui.open then
 if w.event and w.event.approached and not rt.car and(pressed("H")or padInput.help())then
 rt.helpUntil=w.t+.25
 end
+if not enabled(w,"questions")then return end
 local pad=padInput.question()
 local tap=pad or pressed(cfg.intelKey)
 local retry=if tap then nil else rt.pendingAsk
@@ -5347,7 +5366,8 @@ return
 end
 if pressed("BACKSPACE","B")then
 padInput.gate()
-if ui.setting then ui.setting=nil
+if ui.features then ui.features=nil ui.featureError=nil
+elseif ui.setting then ui.setting=nil
 elseif ui.restartConfirm then ui.restartConfirm=nil
 elseif ui.returnStory then
 ui.feed=table.find(rt.stories,ui.returnStory)or ui.feed
@@ -5397,13 +5417,38 @@ elseif dx==0 and dy==0 then
 dx,dy=padInput.move(dt,ui.tabs or ui.inspect~=nil or ui.atlas~=nil or ui.fam~=nil,not ui.tabs)
 if dx~=0 or dy~=0 then ui.gamepad=true ui.changed=true end
 end
+if ui.features then
+if dy~=0 then
+ui.features=components.features.move(ui.features,dy)
+ui.featureError=nil
+elseif enter then
+local sites=enabled(w,"sites")
+local ok,reason=components.features.change(w,ui.features,cfg,save,CREW)
+ui.featureError=reason
+if not ok then return end
+if not enabled(w,"questions")then rt.pendingAsk=nil rt.ask=nil end
+if not enabled(w,"street")then
+rt.street=nil w.event=nil
+map.encounter(w,nil)
+end
+if sites~=enabled(w,"sites")then
+if rt.scene then flush()end
+outside.clear()rt.requestAt=nil
+rt.pin=nil rt.leadPin=nil
+map.resetSites()
+end
+rt.labelMode=nil rt.tags=nil rt.contact=nil
+rt.notices=nil
+end
+return
+end
 if ui.legend then
 if enter then ui.legend=nil padInput.gate()end
 return
 end
 if ui.tab==1 and not ui.tabs then
 local count=Mail.rows(w)
-local live=w.job and ui.mail==1 and S.live(w,w.job)
+local live=w.job and(w.job.active or enabled(w,"contracts"))and ui.mail==1 and S.live(w,w.job)
 local pane=ui.pane or(if live then "actions" elseif count>0 then "text" else "tools")
 local scroll=ui.scroll
 local function focus(p)
@@ -5512,34 +5557,7 @@ elseif ui.timeline then
 if enter then rt.gpsSite=operations[ui.ops]end
 elseif enter or dx>0 then ui.siteAction=1 ui.routeWarning=nil padInput.gate()end
 elseif ui.tab==7 then
-if dy~=0 then ui.restartConfirm=nil ui.restartError=nil end
-if ui.setting then
-local temp=ui.setting
-if enter then action(true)
-elseif dx~=0 then
-if ui.option==2 then temp.names=(temp.names-1+dx)%3+1
-elseif ui.option==3 then temp.who=(temp.who-1+dx)%4+1
-elseif ui.option==4 then temp.opacity=20+(temp.opacity-20+dx*10)%90
-elseif ui.option==15 then
-local keys=padInput.hotkeys
-temp.menuKey=keys[(table.find(keys,temp.menuKey)-1+dx)%#keys+1]
-else
-local field=({"nameRange","nameSize","nameHeight"})[ui.option-4]
-local values=C[field.."s"]
-temp[field]=values[(table.find(values,temp[field])-1+dx)%#values+1]
-end
-end
-elseif dy<0 and ui.option==1 then ui.tabs=true
-elseif dy~=0 then ui.option=math.clamp(ui.option+dy,1,16)
-elseif ui.option==14 then
-if enter then ui.legend=true padInput.gate()end
-elseif ui.option==16 then
-if enter then
-ui.restartError=nil
-if ui.restartConfirm then ui.restartConfirm=nil ui.restart=true
-else ui.restartConfirm=true end
-end
-elseif enter then action(true)end
+components.options.input(ui,dy,dx,enter,padInput,C,action)
 elseif ui.tab==5 then
 if ui.inspect then
 local frames=ui.inspect.report and ui.inspect.report.frames
@@ -5658,7 +5676,7 @@ if capturing then
 blockGame()
 if wasOpen and not ui.open and not ui.talk then ui.releasing=closingKeys()end
 end
-return ui.changed
+return ui.changed or(ui.open and ui.tab==7 and ui.updates.refresh())
 end
 
 local function timeLeft(deadline)
@@ -5747,6 +5765,7 @@ end
 end
 if rt.noSave then v.alert="Storage unavailable. Payments paused." end
 if v.tab==1 then
+local paused=not enabled(w,"contracts")and not(j and j.active)
 v.total=Mail.rows(w)
 ui.mail=math.clamp(ui.mail,1,math.max(1,v.total))
 v.first=math.clamp(ui.mail-2,1,math.max(1,v.total-4))
@@ -5778,7 +5797,7 @@ else
 local r=j or w.retired
 row.hunt=r and r.hunt
 row.site=r and not row.hunt and r.site row.name=r and S.displayName(r)
-row.status=if j then(if j.active then "Active" else "Offer")else(r and r.status or "Pending")
+row.status=if paused then "Paused" elseif j then(if j.active then "Active" else "Offer")else(r and r.status or "Pending")
 if i==ui.mail then job=j v.aside=r and r.aside end
 end
 row.name=row.name or "Contract "..row.num
@@ -5800,7 +5819,7 @@ group=if h then h.guards.." guards" else C.groups[job.owner].label,site=if movin
 distance=if moving then range(distance(rt.x,rt.y,rt.z,dest))elseif h then range(distance(rt.x,rt.y,rt.z,h))else dist(job.site),
 base="$"..(job.fee or job.base),total="$"..(job.amount or S.value(job,true)),
 extras={bonus(job,job.bonuses[1]),bonus(job,job.bonuses[2])}}
-if job==j then
+if job==j and not paused then
 local head=if h then j else w.bases[j.site].head
 local r=S.contracts.read(head)
 v.contract.tier=S.targetTier(j,head)
@@ -5831,7 +5850,10 @@ end
 end
 end
 end
-if w.offerWorld and w.world<w.offerWorld then
+if paused then
+v.nextJob="Contracts paused"
+v.jobHint="Enable Hitman contracts in Options > Gameplay."
+elseif w.offerWorld and w.world<w.offerWorld then
 v.nextJob="Next offer   /   "..timeLeft(w.offerWorld)
 if w.retired and w.retired.status=="Passed" and w.retired.uid then v.jobHint="John Dog will check back." end
 end
@@ -5842,7 +5864,7 @@ if not ui.scroll then ui.scroll={at=if v.closing then 999 else 0,last=0}end
 v.scroll=ui.scroll
 v.pane=if ui.tabs then "" else ui.pane or(if v.primary then "actions" elseif v.total>0 then "text" else "tools")
 v.choice=ui.choice
-v.empty=if not cfg.hunts and w.options.discovered then "Visit a gang operation to discover contract sites." else "Waiting for the next offer."
+v.empty=if paused then v.jobHint elseif not cfg.hunts and w.options.discovered then "Visit a gang operation to discover contract sites." else "Waiting for the next offer."
 v.record=w.jobs.." completed    /    Reputation "..w.rep
 v.ledger="BuckMe  $"..w.pending.." pending   /   "..(if rt.noClock then "Waiting for clock" else S.payTime(w))
 v.credit="$"..w.banked.." paid"
@@ -5920,38 +5942,7 @@ v.legend=S.city.overview(w)
 v.tabs=false v.back="Options" v.primary="Done"
 return v
 end
-local o=ui.setting or w.options
-v.editing=ui.setting~=nil
-v.title="Options"
-v.slot=slot
-v.hotkeys,v.activeKey=padInput.hotkeys,padInput.keyName
-local seen=0
-for _,i in ipairs(operations)do if S.discovered(w,i)then seen+=1 end end
-v.settings={
-{"Operation icons",if o.near then "Nearby or tracked" elseif o.sites then "All locations" else "Tracked only","Nearby or tracked keeps icons over 150 m away off the minimap, except attacks on your own bases. The pause map keeps them all."},
-{"Floating names",({"Off","During Focus","Constant"})[o.names],"Hold binoculars steady to record a person in People. Their name stays visible within your normal range. Off hides labels and stops new sightings."},
-{"Show names for",({"Everyone nearby","Gang members","Nearby leaders","Contract targets"})[o.who],"Choose whose names you see. Gang members includes your crew. Everyone nearby also includes civilians and animals you interact with."},
-{"Label opacity",o.opacity.."%","Adjust names, roles and disposition together. Lower values make the text more transparent."},
-{"Name distance",o.nameRange.." m","Applies after lowering binoculars. Binocular range starts at 150 m and increases with zoom up to 300 m. Both require a clear view."},
-{"Label size",o.nameSize.."%","Resize floating names and details, including through binoculars. The default is 90%. Choose 100% for the original size."},
-{"Label height",if o.nameHeight==0 then "0" else string.format("%+d",o.nameHeight),"Raise or lower the whole label above each head. Positive values move it up. Zero restores the usual position."},
-{"Brief alerts",if o.alerts then "On" else "Off","Show jobs, disputes and takeovers. At hostile sites, see the owner and remaining defenders."},
-{"Last credit",if o.receipts then "On" else "Off","Show the latest confirmed BuckMe deposit in the corner of Contracts."},
-if cfg.hunts then{"Search reminders",if o.searchTips==false then "Off" else "On","Show a reminder when you enter a contract area."}else{"Contract sites",if o.discovered then "Discovered only" else "All "..#operations,seen.." of "..#operations.." discovered. Visit a site in free roam and let its local gang appear. Existing offers and jobs stay open."},
-{"Easy contract mode",if o.easy then "On" else "Off","Show the crosshair as soon as you accept a contract. It points to the search area from a distance and follows the target once they appear."},
-{"Site diagnostics",if o.diagnostics then "On" else "Off","Show nearby ownership, GTA objectives, regrouping and guard counts in the lower right."},
-{"Menu and event sounds",if o.sounds~=false then "On" else "Off","Play a short sound when you open the menu, receive a contract or hear major news."},
-{"Map Key","Open","See which gang owns each crest and how to recognize raids, encounters and contract markers."},
-{"Menu hotkey",o.menuKey,"Choose the key that opens and closes Perpetuity in this save slot. The controller shortcut stays the same."},
-{"Restart mod",if ui.restartConfirm then "Confirm restart" else "Perpetuity",
-ui.restartError or(if ui.restartConfirm then "Restart now? Your campaign will be saved. Nearby characters may return in new positions. Go back to cancel."
-else "Save and restart Perpetuity without leaving GTA. Contracts, territory and earnings carry over. Nearby encounters can restart."),true},
-}
-v.selected=ui.option
-v.nav="Setting"
-v.primary=if ui.option==#v.settings then(if ui.restartConfirm then "Confirm" else "Restart")elseif ui.option==14 then "Open" elseif ui.option>=2 and ui.option<=7 or ui.option==15 then "Choose" else "Toggle"
-if ui.setting then v.nav="Value" v.primary="Apply" v.back="Cancel" end
-if ui.restartConfirm then v.back="Cancel" end
+components.options.view(v,w,S,cfg,ui,slot,operations,padInput)
 elseif ui.raidOrder then
 components.orders.view(v,ui.raidOrder,w,S,C,rt,dist)
 elseif v.tab==4 and not ui.fam then
@@ -6141,6 +6132,7 @@ return "Recovery "..remaining(call("MISC::_GET_RECOVERY_TIME_OF_COMPOUND","u32->
 end
 local function stream(dt)
 local i,d=nearest()
+if not enabled(w,"sites")then d=math.huge end
 local k=if w.claim then w.claim.site else i
 local base=w.bases[k]
 local leaving=w.claim and distance(rt.x,rt.y,rt.z,C.sites[k])>=cfg.exitRange
@@ -6486,7 +6478,8 @@ rt.ready=true
 rt.releaseBodies(false)
 if vise.story then rt.testPopulation(w.t)end
 rt.namedResident=people.namedResident
-outside.prepare(rt,w.t)
+local sites=enabled(w,"sites")
+if sites then outside.prepare(rt,w.t)end
 if cfg.startupSeconds>0 and not rt.prepared then
 enableFilter()
 requestModels()
@@ -6495,7 +6488,7 @@ return
 end
 local car=call("PED::GET_VEHICLE_PED_IS_USING","h,b->h",me,false)
 rt.car=if exists(car)then car else nil
-Incident.pace(w,rt,delta,cfg)
+if enabled(w,"street")then Incident.pace(w,rt,delta,cfg)end
 if S.guard then S.guard.tick(delta)end
 map.bodyguard(w,rt.guard,pos)
 if rt.driveCleanup then Incident.sweep(context(delta))end
@@ -6513,9 +6506,9 @@ end
 local previousJob=w.job
 local before=w.dogSent
 S.update(w,delta,x,y,cal or false,fighting,hour and(hour>=21 or hour<5),liveRaid)
-if not(outside.independent or(vise.story and not rt.asyncCandidates))and not rt.noClock then outside.reopen(w,S,rt,cal,cfg.leaveRange)end
+if sites and not(outside.independent or(vise.story and not rt.asyncCandidates))and not rt.noClock then outside.reopen(w,S,rt,cal,cfg.leaveRange)end
 if not rt.localNews then rt.localNews=content.localNews(S,w,rt,call)end
-rt.localNews.sample(cal)
+if enabled(w,"news")then rt.localNews.sample(cal)end
 enableFilter()
 local job=w.job
 local now=vise.perf.now_ms
@@ -6523,7 +6516,7 @@ local t0=now and now()
 local hadLead=rt.focus
 requestModels()
 local t1=now and now()
-outside.update(w,rt,NPC,people.namedResident)
+if sites then outside.update(w,rt,NPC,people.namedResident)end
 stream(delta)
 if not w.event or w.event.field or w.event.approached then map.encounter(w,nil)end
 local t2=now and now()
@@ -6546,7 +6539,7 @@ local phase=rt.bootPhase or(if cfg.startupSeconds>0 then 1 else 3)
 rt.bootPhase=math.min(phase+1,3)
 if phase>=2 then people.scan(raised(rt.me,vise.perf.now_ms()))end
 if rt.guard and(not rt.scene or(rt.scene.battle and rt.scene.owner~=CREW)or w.claim)then people.protect(rt.scene,engage)end
-rt.ask=not ui.open and not ui.talk and people.hint()and cfg.intelKey
+rt.ask=not ui.open and not ui.talk and enabled(w,"questions")and people.hint()and cfg.intelKey
 local t3=now and now()
 updateLeader()
 if rt.leadPin then
@@ -6677,7 +6670,7 @@ if reason~="shutdown" and not rt.stopped then
 stop()
 end
 end)
-log("Loading 0.5.14. Waiting for free roam.")
+log("Loading 0.5.16. Waiting for free roam.")
 end
 return launch
 end)()

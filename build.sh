@@ -88,6 +88,12 @@ for p in sys.argv[1:]:
     t=re.sub(r'(?m)^([^\n"\x27\[]*\S)[ \t]+-- (?!.*vise-validate)[^\n]*$',r'\1',t)
     open(p,'w',encoding='utf-8',newline='').write(t)
 P
+python3 -I - "$S/huntparty.luau" <<'P'
+import re,sys
+p=sys.argv[1]; t=open(p,encoding='utf-8',newline='').read()
+t,n=re.subn(r', -- \w+ +(-- vise-validate: model-hash)',r', \1',t); assert n>=8,n
+open(p,'w',encoding='utf-8',newline='').write(t)
+P
 replace markers.luau '    local function stockParent(id)
 ' '    local near=false
     local function stockParent(id)
@@ -157,13 +163,21 @@ replace markers.luau '        tracker:tick()
         checkRoute(w.t,x,y)
         pcall(quiet,w)
 '
-replace runtime.luau '        w.options.easy=o.easy==true
-' '        w.options.easy=o.easy==true
-        w.options.near=o.near==true
+replace options.luau '    w.options.easy=o.easy==true
+' '    w.options.easy=o.easy==true
+    w.options.near=o.near==true
 '
-replace runtime.luau 'if ui.option==1 then o.sites=not o.sites map.resetSites' 'if ui.option==1 then o.near,o.sites=o.sites and not o.near,not o.near map.resetSites'
-replace runtime.luau '{"Operation icons",if o.sites then' '{"Operation icons",if o.near then "Nearby or tracked" elseif o.sites then'
-replace runtime.luau '"Tracked sites and disputes always stay on the game map."' '"Nearby or tracked keeps icons over 150 m away off the minimap, except attacks on your own bases. The pause map keeps them all."'
+replace options.luau 'if ui.option==2 then o.sites=not o.sites map.resetSites' 'if ui.option==2 then o.near,o.sites=o.sites and not o.near,not o.near map.resetSites'
+replace options.luau '{"Operation icons",if o.sites then' '{"Operation icons",if o.near then "Nearby or tracked" elseif o.sites then'
+replace options.luau '"Tracked sites and disputes always stay on the game map."' '"Nearby or tracked keeps icons over 150 m away off the minimap, except attacks on your own bases. The pause map keeps them all."'
+# The update check belongs to the Windows plugin and its installer; on PengVIn updates come through the mod list
+replace options.luau 'local u={state="Not checked",hint="Check GitHub for the latest Windows release and preview its notes. Nothing will be installed."}' 'local u={state="In PengVIn",latest="See mod list",hint="Updates for this version come through the mod list of PengVIn. Nothing is checked from here."}'
+replace options.luau '    function u.check()
+' '    function u.check()
+        if true then return end
+'
+replace options.luau '{"Check for updates",u.state' '{"Updates",u.state'
+replace options.luau 'v.primary=if u.waiting then nil elseif u.state=="Not checked" then "Check" else "Check again"' 'v.primary=nil'
 # Say in the game when VISE's script storage is nearly full (64 KiB unless vise.ini allows more), before the campaign stops saving
 replace notices.luau 'function N.tick(vise,w,rt,ui,notify)
 ' 'function N.tick(vise,w,rt,ui,notify)

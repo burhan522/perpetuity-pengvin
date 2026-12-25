@@ -209,14 +209,14 @@ end)()
 
 local HuntParty=(function()
 local security={
-"0x4C526F3BBA2D8444",-- s_m_x_privatesecuritybodyguard_00  -- vise-validate: model-hash
-"0x416BE529F9324D33",-- s_m_x_aa_privatesecurityhigh_00  -- vise-validate: model-hash
-"0xB6652B39F971B7F6",-- s_m_x_di_privatesecurity_00  -- vise-validate: model-hash
-"0x338C29CB996D7D58",-- s_m_x_aa_privatesecurityhighend_00  -- vise-validate: model-hash
-"0xF63449A8E51DB6A3",-- s_m_m_aa_bouncerhigh_00  -- vise-validate: model-hash
-"0x3B0B638338D40714",-- s_m_x_aa_bouncerlow_00  -- vise-validate: model-hash
-"0x0CF7D6E42B585A9F",-- g_m_m_penthouse_security_00  -- vise-validate: model-hash
-"0xAFC1AF61FA615800",-- g_m_m_penthouse_security_01  -- vise-validate: model-hash
+"0x4C526F3BBA2D8444",-- vise-validate: model-hash
+"0x416BE529F9324D33",-- vise-validate: model-hash
+"0xB6652B39F971B7F6",-- vise-validate: model-hash
+"0x338C29CB996D7D58",-- vise-validate: model-hash
+"0xF63449A8E51DB6A3",-- vise-validate: model-hash
+"0x3B0B638338D40714",-- vise-validate: model-hash
+"0x0CF7D6E42B585A9F",-- vise-validate: model-hash
+"0xAFC1AF61FA615800",-- vise-validate: model-hash
 }
 local function appearances(j)
 local choices={[0]="0x"..j.model:sub(3):upper()}
@@ -4919,6 +4919,11 @@ local job=kind=="Contract"
 local war,planned=kind=="War",kind=="Planned"
 local officer=if kind=="Intel" then b.head.uid else nil
 local show=w.options.sites or highlight or job or war or planned or officer~=nil or kind=="Objectives" or(w.claim~=nil and w.claim.site==i)
+if S and S.enabled and not S.enabled(w,"sites")and not(job or highlight or gps)then
+remove(sites[i])
+sites[i]=nil arrivals[i]=nil hidden[i]=nil
+return
+end
 local old=sites[i]
 if focusX and show and not highlight and not gps and not(w.claim and w.claim.site==i)
 and(kind=="Operation" or kind=="Intel" or kind=="Takeover")

@@ -1,6 +1,292 @@
 local cliModule=require
 local Figure=(if type(vise)=="table" then require("inperpetuity_crew")else cliModule("./inperpetuity_crew")).figure
 
+local Features=(function()
+local F={}
+local rows={
+{"only","Contracts only","Keep John Dog's jobs, guards, search tools and payments. Pause other activity, cancel scheduled raids and hide unrelated names and site markers. Turn this off to restore your settings."},
+{"contracts","Hitman contracts","Receive jobs from John Dog. Turning this off holds an unanswered letter and stops new offers. You can finish an accepted job and collect your money."},
+{"sites","Operations","Master switch for gang sites. Off lets GTA run them and pauses crew spawns, takeovers, handoffs, gang wars, leadership changes and income. It cancels planned raids and hides site markers. You keep your territory and assignments."},
+{"claims","Site takeovers","Taking out a leader can win their site when you leave. Off lets the family appoint a successor. Existing claims and handoffs still finish. Wars can still change ownership.","sites"},
+{"wars","Gang wars","Allow turf wars, raid tips and crew raid orders. Off cancels scheduled attacks. A battle already underway plays out.","sites"},
+{"raids","Raids on your crew","Let rival gangs target your operations. Home stays protected. Off cancels planned attacks on your crew. Active fights still finish.","wars"},
+{"income","Operation income","Turning this off pauses site income and Trust gains. You get no back pay for missed cycles. Pending BuckMe payments and contract rewards still arrive.","sites"},
+{"intrigue","Leadership challenges","Allow veterans to replace a living leader. Vacant posts still get filled when a family loses a leader.","sites"},
+{"street","Street encounters","Allow random meetings, patrols, deals and other street scenes. Turning this off ends the current encounter. Contract parties are separate."},
+{"revenge","Reprisals","Let old enemies stage ambushes and revenge attacks. They keep their histories and can still appear in peaceful reunions.","street"},
+{"drive","Drive-bys","Allow drive-bys during street encounters. Off keeps new encounters on foot.","street"},
+{"funerals","Funerals","Let families gather after a death. Off also removes funeral tips and markers.","street"},
+{"questions","Questioning","Show the prompt and allow questioning with U or L2 / LT + D-pad Right. Other interactions still work."},
+{"ambient","Bystander records","Record people and wildlife you meet in free roam. Off skips new bystanders and hides their labels. Your crew, contracts and encounters still keep their records."},
+{"news","News feed","Collect new stories about gang activity and events in Leonida. Your archive and personal history stay saved."},
+}
+local index={}
+for _,r in ipairs(rows)do index[r[1]]=r end
+function F.on(w,key)
+local f=w.features
+if key=="only" then return f~=nil and f.only==true end
+if not f then return true end
+if f.only==true then return key=="contracts" end
+local parent=index[key][4]
+return f[key]~=false and(not parent or F.on(w,parent))
+end
+local function locked(w,row)
+if row[1]~="only" and F.on(w,"only")then return "Turn off Contracts only to edit individual settings." end
+if row[4]and not F.on(w,row[4])then return "Turn on "..index[row[4]][2].." first." end
+end
+local function busy(w,key)
+if(key=="sites" and F.on(w,key))or(key=="only" and not F.on(w,key))then
+if w.war then return "Wait for the current battle to finish." end
+if w.claim then return "Leave the site to resolve your takeover first." end
+end
+end
+function F.change(w,i,cfg,save,crew)
+local row=rows[i]
+local key=row[1]
+local reason=locked(w,row)or busy(w,key)
+if reason then return false,reason end
+local prev,plan,clock=w.features,w.plan,w.warAt
+local hadWars=F.on(w,"wars")
+local f=table.clone(prev or{})
+w.features=f
+if key=="only" then f.only=not f.only else f[key]=f[key]==false end
+if(hadWars and not F.on(w,"wars"))or(plan and w.bases[plan.site].owner==crew and not F.on(w,"raids"))then
+w.plan=nil
+w.warAt=w.t+cfg.warGap
+end
+if not save()then
+w.features,w.plan,w.warAt=prev,plan,clock
+return false,"Could not save. Your previous settings are still in effect."
+end
+return true
+end
+function F.view(v,ui,w)
+v.settings={}
+v.featureGroups={[1]="Play style",[3]="Territory",[9]="Encounters",[13]="Interaction and news"}
+v.selected=ui.features
+v.tabs=false v.nav="Feature" v.back="Options"
+for i,row in ipairs(rows)do
+local reason=locked(w,row)or busy(w,row[1])
+v.settings[i]={row[2],if F.on(w,row[1])then "On" else "Off",row[3],reason}
+if i==ui.features then
+v.featureNote=ui.featureError or reason
+if not reason then v.primary="Toggle" end
+end
+end
+end
+function F.move(i,dy)
+return math.clamp(i+dy,1,#rows)
+end
+return F
+end)()
+
+local Options=(function()
+local M={}
+local installed="0.5.16"
+local checkRow=17
+
+local function version(s)
+local a,b,c=s:match("^(%d+)%.(%d+)%.(%d+)$")
+if a and#a<=5 and#b<=5 and#c<=5 then return(tonumber(a)*100000+tonumber(b))*100000+tonumber(c)end
+end
+local function excerpt(notes)
+if type(notes)~="string" or#notes>4096 then return nil end
+local plain=notes:gsub("%[([^%]]+)%]%([^%)]*%)","%1"):gsub("[*#\096]","")
+plain=plain:match("^Already have Setup .-\r?\n\r?\n(.+)")or plain
+plain=plain:gsub("[%c%s]+"," "):match("^%s*(.-)%s*$")
+return if plain~="" then plain else nil
+end
+function M.updates(vise)
+local events=vise.events
+local seq=0
+local u={state="In PengVIn",latest="See mod list",hint="Updates for this version come through the mod list of PengVIn. Nothing is checked from here."}
+local function fail(message)
+u.waiting=nil
+u.changed=true
+u.state="Unavailable"
+u.hint=message
+end
+local function response(r)
+if not u.waiting or type(r)~="table" or r.id~=seq then return end
+u.waiting=nil
+u.changed=true
+local tag=if type(r.tag)=="string" and#r.tag<=24 then r.tag else ""
+local number=tag:match("^v([%d.]+)%-alpha$")or tag:match("^v([%d.]+)$")
+local latest=number and version(number)
+if not latest then
+fail(if r.error=="package" then "The latest Windows release isn't ready. Try again later."
+else "Couldn't check GitHub. You can keep playing offline and try again later.")
+return
+end
+u.latest=number..(if tag:find("-alpha",1,true)then " Alpha" else "")
+u.notes=excerpt(r.notes)
+if latest>version(installed)then
+u.state="Update available"
+u.hint="Close GTA and your runner, then run the Perpetuity installer again to update."
+elseif latest==version(installed)then
+u.state="Up to date"
+u.hint="You're running the latest release of Perpetuity."
+else
+u.state="Newer build"
+u.hint="Your installed build is newer than the latest public release."
+end
+end
+local ready,listener=false,nil
+if events and events.on and events.emit then
+ready,listener=pcall(events.on,"inperpetuity.update.result",response)
+end
+function u.check()
+if true then return end
+if u.waiting then return end
+u.latest=nil u.notes=nil
+seq+=1
+u.state="Checking..."
+u.hint="Checking GitHub. You can leave this menu and come back."
+u.waiting=vise.perf.now_ms()+18000
+if ready and listener~=false then
+local ok,result=pcall(events.emit,"inperpetuity.update.check",{id=seq})
+if ok and result~=false then return end
+end
+fail("Update check unavailable. You can still check from Install Perpetuity.exe.")
+end
+function u.refresh()
+if u.waiting and vise.perf.now_ms()>=u.waiting then
+fail("No response. Try again later or check from Install Perpetuity.exe.")
+end
+local changed=u.changed
+u.changed=nil
+return changed
+end
+return u
+end
+function M.load(w,padInput,C)
+local o=if type(w.options)=="table" then w.options else{}
+local prev=tonumber(o.names)or 2
+local names=if o.labelVersion==3 then prev elseif prev==1 then 1 elseif o.labelVersion==2 and prev>2 then 3 else 2
+local who=if o.labelVersion==3 then tonumber(o.who)or 1 elseif o.labelVersion~=2 then 1 elseif prev==3 then 4 elseif prev==4 then 3 else 1
+w.options={sites=o.sites~=false,names=math.clamp(math.floor(names),1,3),who=math.clamp(math.floor(who),1,4),labelVersion=3,alerts=o.alerts~=false,receipts=o.receipts~=false}
+w.options.opacity=math.clamp(math.floor((tonumber(o.opacity)or 100)/10+.5)*10,20,100)
+w.options.nameRange=C.nameRanges[table.find(C.nameRanges,o.nameRange)or 1]
+w.options.nameSize=C.nameSizes[table.find(C.nameSizes,o.nameSize)or 3]
+w.options.nameHeight=C.nameHeights[table.find(C.nameHeights,o.nameHeight)or 3]
+w.options.discovered=o.discovered==true
+w.options.searchTips=o.searchTips~=false
+w.options.easy=o.easy==true
+w.options.near=o.near==true
+w.options.diagnostics=o.diagnostics==true
+w.options.sounds=o.sounds~=false
+w.options.menuKey=padInput.bind(o.menuKey)
+end
+function M.view(v,w,S,cfg,ui,slot,operations,padInput)
+if ui.features then Features.view(v,ui,w)return end
+local o=ui.setting or w.options
+v.editing=ui.setting~=nil
+v.title="Options"
+v.slot=slot
+v.installed=installed
+local u=ui.updates
+v.hotkeys,v.activeKey=padInput.hotkeys,padInput.keyName
+local seen=0
+for _,i in ipairs(operations)do if S.discovered(w,i)then seen+=1 end end
+v.settings={
+{"Gameplay","Open","Choose Contracts only or switch features on and off individually for this campaign."},
+{"Operation icons",if o.near then "Nearby or tracked" elseif o.sites then "All locations" else "Tracked only","Nearby or tracked keeps icons over 150 m away off the minimap, except attacks on your own bases. The pause map keeps them all."},
+{"Floating names",({"Off","During Focus","Constant"})[o.names],"Hold binoculars steady to record a person in People. Their name stays visible within your normal range. Off hides labels and stops new sightings."},
+{"Show names for",({"Everyone nearby","Gang members","Nearby leaders","Contract targets"})[o.who],"Choose whose names you see. Gang members includes your crew. Everyone nearby also includes civilians and animals you interact with."},
+{"Label opacity",o.opacity.."%","Adjust names, roles and disposition together. Lower values make the text more transparent."},
+{"Name distance",o.nameRange.." m","Applies after lowering binoculars. Binocular range starts at 150 m and increases with zoom up to 300 m. Both require a clear view."},
+{"Label size",o.nameSize.."%","Resize floating names and details, including through binoculars. The default is 90%. Choose 100% for the original size."},
+{"Label height",if o.nameHeight==0 then "0" else string.format("%+d",o.nameHeight),"Raise or lower the whole label above each head. Positive values move it up. Zero restores the usual position."},
+{"Brief alerts",if o.alerts then "On" else "Off","Show jobs, disputes and takeovers. At hostile sites, see the owner and remaining defenders."},
+{"Last credit",if o.receipts then "On" else "Off","Show the latest confirmed BuckMe deposit in the corner of Contracts."},
+if cfg.hunts then{"Search reminders",if o.searchTips==false then "Off" else "On","Show a reminder when you enter a contract area."}else{"Contract sites",if o.discovered then "Discovered only" else "All "..#operations,seen.." of "..#operations.." discovered. Visit a site in free roam and let its local gang appear. Existing offers and jobs stay open."},
+{"Easy contract mode",if o.easy then "On" else "Off","Show the crosshair as soon as you accept a contract. It points to the search area from a distance and follows the target once they appear."},
+{"Site diagnostics",if o.diagnostics then "On" else "Off","Show nearby ownership, GTA objectives, regrouping and guard counts in the lower right."},
+{"Menu and event sounds",if o.sounds~=false then "On" else "Off","Play a short sound when you open the menu, receive a contract or hear major news."},
+{"Map Key","Open","See which gang owns each crest and how to recognize raids, encounters and contract markers."},
+{"Menu hotkey",o.menuKey,"Choose the key that opens and closes Perpetuity in this save slot. The controller shortcut stays the same."},
+{"Updates",u.state,u.hint},
+{"Restart mod",if ui.restartConfirm then "Confirm restart" else "Perpetuity",
+ui.restartError or(if ui.restartConfirm then "Restart now? Your campaign will be saved. Nearby characters may return in new positions. Go back to cancel."
+else "Save and restart Perpetuity without leaving GTA. Contracts, territory and earnings carry over. Nearby encounters can restart."),true},
+}
+if not Features.on(w,"sites")then
+v.settings[2][3]="Operations are paused. Your choice takes effect when you turn them back on in Gameplay."
+v.settings[13][3]=v.settings[2][3]
+end
+if Features.on(w,"only")then
+v.settings[4][3]="Contracts only limits labels to targets. Turn it off in Gameplay to use this selection."
+end
+v.selected=ui.option
+v.nav="Setting"
+v.primary=if ui.option==#v.settings then(if ui.restartConfirm then "Confirm" else "Restart")elseif ui.option==1 or ui.option==15 then "Open" elseif ui.option>=3 and ui.option<=8 or ui.option==16 then "Choose" else "Toggle"
+if ui.option==checkRow then
+v.update=u
+v.primary=nil
+end
+if ui.setting then v.nav="Value" v.primary="Apply" v.back="Cancel" end
+if ui.restartConfirm then v.back="Cancel" end
+end
+function M.apply(ui,w,S,cfg,map,save,padInput,rt)
+local o=w.options
+if ui.option==2 then o.near,o.sites=o.sites and not o.near,not o.near map.resetSites(w.job and w.job.active and w.job.site)
+elseif ui.option>=3 and ui.option<=8 or ui.option==16 then
+if not ui.setting then ui.setting=table.clone(o)return end
+w.options=ui.setting
+if ui.option==16 then
+if not save()then w.options=o return end
+padInput.bind(w.options.menuKey,rt.notices)
+ui.setting=nil
+return
+end
+ui.setting=nil
+elseif ui.option==9 then o.alerts=not o.alerts rt.notices=nil
+elseif ui.option==10 then o.receipts=not o.receipts
+elseif ui.option==11 then
+if cfg.hunts then o.searchTips=o.searchTips==false else S.filterOffers(w,not o.discovered)end
+elseif ui.option==12 then o.easy=not o.easy
+elseif ui.option==13 then o.diagnostics=not o.diagnostics
+elseif ui.option==14 then o.sounds=not o.sounds
+else return end
+save()
+end
+function M.input(ui,dy,dx,enter,padInput,C,action)
+if dy~=0 then ui.restartConfirm=nil ui.restartError=nil end
+if ui.setting then
+local temp=ui.setting
+if enter then action(true)
+elseif dx~=0 then
+if ui.option==3 then temp.names=(temp.names-1+dx)%3+1
+elseif ui.option==4 then temp.who=(temp.who-1+dx)%4+1
+elseif ui.option==5 then temp.opacity=20+(temp.opacity-20+dx*10)%90
+elseif ui.option==16 then
+local keys=padInput.hotkeys
+temp.menuKey=keys[(table.find(keys,temp.menuKey)-1+dx)%#keys+1]
+else
+local field=({"nameRange","nameSize","nameHeight"})[ui.option-5]
+local values=C[field.."s"]
+temp[field]=values[(table.find(values,temp[field])-1+dx)%#values+1]
+end
+end
+elseif dy<0 and ui.option==1 then ui.tabs=true
+elseif dy~=0 then ui.option=math.clamp(ui.option+dy,1,checkRow+1)
+elseif ui.option==1 then
+if enter then ui.features=1 padInput.gate()end
+elseif ui.option==15 then
+if enter then ui.legend=true padInput.gate()end
+elseif ui.option==checkRow then
+if enter then ui.updates.check()end
+elseif ui.option==checkRow+1 then
+if enter then
+ui.restartError=nil
+if ui.restartConfirm then ui.restartConfirm=nil ui.restart=true
+else ui.restartConfirm=true end
+end
+elseif enter then action(true)end
+end
+return M
+end)()
+
 local SiteView=(function()
 local M={}
 local shore,landColor={.52,.64,.61},{.19,.27,.255}
@@ -495,6 +781,7 @@ local f=w.families[C.player]
 if not site or site.retired or not b or b.owner~=q.owner or b.head.uid~=q.uid or b.owner=="Vacant" or b.owner==C.player then
 return "The site changed hands or leadership. Select a site again."
 end
+if not S.enabled(w,"wars")then return "Enable Gang wars in Options > Gameplay to order a raid." end
 if rt.noSave or rt.blocked then return "Crew funds are locked until your campaign can save." end
 if w.war or w.plan then return "A turf war is underway or planned. Wait for it to end." end
 if w.claim then return "Finish your current takeover first." end
@@ -3671,6 +3958,7 @@ end
 end
 end
 local function check(h,held)
+if w.features and not S.enabled(w,"ambient")then return end
 if not h or h==rt.me or managed(h)or not exists(h)then return end
 if not call("ENTITY::IS_ENTITY_A_PED","h->b",h)or call("PED::IS_PED_A_PLAYER","h->b",h)then return end
 local human=call("PED::IS_PED_HUMAN","h->b",h)
@@ -4186,6 +4474,7 @@ if not a then
 for _,p in ipairs(rt.actors)do if p.h==h then a=p break end end
 end
 if not a then
+if w.features and not S.enabled(w,"ambient")then return end
 a=transient[h]
 if not a or a.model~=model then
 local spec=affiliation(h,model)
@@ -4238,7 +4527,7 @@ end
 function P.contact()
 local h=locked
 if not h or h==rt.me then return end
-local a=transient[h]
+local a=if not w.features or S.enabled(w,"ambient")then transient[h]else nil
 if rt.guard and rt.guard.h==h then a=rt.guard end
 for _,p in ipairs(rt.actors)do if p.h==h then a=p break end end
 if rt.visit then for _,p in ipairs(rt.visit.actors)do if p.h==h then a=p break end end end
@@ -4327,7 +4616,9 @@ if rt.enc then
 add(rt.enc.h,rt.enc)
 if rt.enc.contact then add(rt.enc.peer,rt.enc.contact)end
 end
+if not w.features or S.enabled(w,"ambient")then
 for h,a in pairs(transient)do if not managed(h)then add(h,a)end end
+end
 table.sort(tags,function(a,b)
 if a==leader or b==leader then return a==leader and b~=leader end
 return a.uid<b.uid
@@ -6068,4 +6359,4 @@ end
 end
 end)()
 
-return{neighborhoods=Neighborhoods,siteView=SiteView,funds=Funds,orders=Orders,injuries=Injuries,figure=Figure,people=People,ambient=Ambient,localSpawns=LocalSpawns}
+return{features=Features,options=Options,neighborhoods=Neighborhoods,siteView=SiteView,funds=Funds,orders=Orders,injuries=Injuries,figure=Figure,people=People,ambient=Ambient,localSpawns=LocalSpawns}

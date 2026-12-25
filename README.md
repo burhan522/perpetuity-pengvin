@@ -4,7 +4,7 @@
 
 Perpetuity turns Story Mode into a running gang war: survivors remember you, rivals rise through the ranks, 38 bases change hands, and John Dog has 50 contracts for you.
 
-**Perpetuity is made by [wShimp](https://github.com/wShimp/Perpetuity).** This is a port of version 0.5.14 Alpha to PengVIn. The campaign scripts are the original ones with the few changes listed below; the Windows plugin and installer are replaced by a small native Linux library.
+**Perpetuity is made by [wShimp](https://github.com/wShimp/Perpetuity).** This is a port of version 0.5.16 Alpha to PengVIn. The campaign scripts are the original ones with the few changes listed below; the Windows plugin and installer are replaced by a small native Linux library.
 
 Logo, story, scripts and design are wShimp's. Playing on Windows? Get the original from [wShimp/Perpetuity](https://github.com/wShimp/Perpetuity).
 
@@ -19,7 +19,7 @@ Logo, story, scripts and design are wShimp's. Playing on Windows? Get the origin
 
 ## Install
 
-1. Download `Perpetuity-0.5.14.zip` from the [releases](https://github.com/burhan522/perpetuity-pengvin/releases).
+1. Download `Perpetuity-0.5.16.zip` from the [releases](https://github.com/burhan522/perpetuity-pengvin/releases).
 2. Extract the `perpetuity` folder into PengVIn's `mods` folder (`~/.local/share/PengVIn/mods`).
 3. Enable **VISE** and **Perpetuity** in the launcher.
 
@@ -47,7 +47,9 @@ Logo, story, scripts and design are wShimp's. Playing on Windows? Get the origin
 
 **Hide the base panel after 8 seconds** keeps the panel at a hostile base from staying on screen. It comes back when something changes.
 
-In the menu itself, **Options > Operation icons** has a third choice: **Nearby or tracked** keeps every icon more than about 150 m away off the minimap, unless you track it or set a waypoint on it. Attacks on your own bases always stay. The pause map keeps them all. The circles around a search area and a war zone are then only drawn on the pause map, and only when you are within 150 m of their edge: the game also shows them as a pink dot in the world, however far away they are.
+In the menu itself, **Options > Gameplay** has the original's switches for this campaign: **Contracts only**, or gang wars, raids on your crew, takeovers, street encounters and more one by one.
+
+**Options > Operation icons** has a third choice: **Nearby or tracked** keeps every icon more than about 150 m away off the minimap, unless you track it or set a waypoint on it. Attacks on your own bases always stay. The pause map keeps them all. The circles around a search area and a war zone are then only drawn on the pause map, and only when you are within 150 m of their edge: the game also shows them as a pink dot in the world, however far away they are.
 
 ## Changes from the original
 
@@ -55,12 +57,13 @@ In the menu itself, **Options > Operation icons** has a third choice: **Nearby o
 - Payments use VISE's own bank functions; the separate Windows payment plugin is not needed.
 - Controllers are read by PengVIn; the Windows DualSense fallback is not needed.
 - F1 instead of F3 as the default key.
+- **Options > Updates** only shows the installed version. The original's GitHub check belongs to the Windows plugin; here updates come through PengVIn's mod list.
 - The number of defenders left also includes fighters who hold no named place in the campaign. The takeover odds are unchanged.
 - If only the game's own workers are found at a base for 45 seconds, one of them leads it. Otherwise such a base has no leader and cannot be taken.
 
 ## What has been tested
 
-Played on PengVIn with an RX 9070 XT and a DualSense: the campaign starts and resumes, the menu opens with the controller, and a base was taken over. The original offline tests pass with F1 as the menu key, except two: `campaign.luau`, which also fails with the unchanged original, and `startup-mock.luau`, because the population filter is now registered behind the loading screen. Not every contract and event has been played on Linux. Please report problems with this port [here](https://github.com/burhan522/perpetuity-pengvin/issues), not to wShimp.
+Version 0.5.14 was played on PengVIn with an RX 9070 XT and a DualSense: the campaign starts and resumes, the menu opens with the controller, and a base was taken over. Version 0.5.16 has been started in the title: it resumed an existing campaign, opened its menu with the controller and saved. The new Gameplay switches have only been tested offline. With F1 as the menu key, 58 of the original's 63 pass. `campaign.luau` also fails with the unchanged original, `startup-mock.luau` expects the population filter to be registered later, and three expect the Windows update check; they pass without that part. Not every contract and event has been played on Linux. Please report problems with this port [here](https://github.com/burhan522/perpetuity-pengvin/issues), not to wShimp.
 
 ## Build
 
