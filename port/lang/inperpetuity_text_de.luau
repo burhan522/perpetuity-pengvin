@@ -3176,4 +3176,6 @@ Freie Crews
 Beschäftigt
 Mit freundlichen Grüßen,
 Damit endet die Zeit von {1} an der Spitze.
+Sprache
+Stellt Menüs, Meldungen, Nachrichten und Briefe sofort um. Deine Kampagne bleibt, wie sie ist. Kartennamen bleiben englisch.
 ]==]

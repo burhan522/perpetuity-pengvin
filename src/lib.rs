@@ -2,8 +2,9 @@
 //! tells them which story save is loaded.
 
 use std::ffi::c_void;
+use std::sync::Mutex;
 
-use pengvin_mod::config::ConfigId;
+use pengvin_mod::config::{Config, ConfigId};
 use pengvin_mod::{Host, LogLevel, NativeMod, declare_mod};
 use vise_bridge::ViseBridgeMod;
 
@@ -30,6 +31,18 @@ unsafe extern "C" fn on_fade(_user: usize, _id: ConfigId, value: bool) {
 unsafe extern "C" fn on_language(_user: usize, _id: ConfigId, value: u32) {
     // SAFETY: only stores two atomics.
     unsafe { perpetuity_set_language(value + 1) };
+}
+
+/// The setting behind Options > Language, once it is registered.
+static LANGUAGE: Mutex<Option<(Config, ConfigId)>> = Mutex::new(None);
+
+#[unsafe(no_mangle)]
+extern "C" fn perpetuity_store_language(n: u32) -> bool {
+    let setting = *LANGUAGE.lock().unwrap_or_else(|e| e.into_inner());
+    match (setting, n.checked_sub(1)) {
+        (Some((config, id)), Some(index)) => config.set_choice(id, index),
+        _ => false,
+    }
 }
 
 struct Perpetuity {
@@ -65,6 +78,7 @@ impl NativeMod for Perpetuity {
             Some(on_language),
             0,
         ) {
+            *LANGUAGE.lock().unwrap_or_else(|e| e.into_inner()) = Some((config, id));
             // SAFETY: as in `on_language`.
             unsafe { perpetuity_set_language(config.get_choice(id) + 1) };
         }
@@ -96,6 +110,7 @@ impl NativeMod for Perpetuity {
 
     fn shutdown(&self) {
         self.bridge.shutdown_bridge();
+        *LANGUAGE.lock().unwrap_or_else(|e| e.into_inner()) = None;
         // SAFETY: ends the watch `init` began; nothing if there was none.
         unsafe { perpetuity_unwatch_saves() };
     }

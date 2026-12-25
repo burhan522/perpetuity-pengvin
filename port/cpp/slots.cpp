@@ -9,11 +9,15 @@
 #include <cstdio>
 #include <string_view>
 
+// Writes the setting in PengVIn, as its own menu does. 1 is English.
+extern "C" bool perpetuity_store_language(unsigned n);
+
 namespace {
 
 constexpr std::string_view query_event = "inperpetuity.slots.query";
 constexpr std::string_view current_event = "inperpetuity.slots.current";
 constexpr std::string_view settings_event = "inperpetuity.settings";
+constexpr std::string_view language_event = "inperpetuity.language";
 constexpr std::string_view story_blob = "Save Game Data";
 
 perpetuity::SlotTracker g_slots;
@@ -21,6 +25,7 @@ const pengvin_host_api_t* g_pengvin = nullptr;
 std::uint64_t g_watch = 0;
 vise::Host g_vise{};
 vise_handle_t g_query{};
+vise_handle_t g_language_pick{};
 vise_handle_t g_tick{};
 std::atomic<bool> g_bank{true};
 std::atomic<bool> g_fade{true};
@@ -73,6 +78,20 @@ void VISE_CALL on_query(void*, vise_str_view_t, vise_str_view_t payload) noexcep
         g_vise.log(VISE_LOG_WARN, "Perpetuity: the save slot answer could not be queued");
 }
 
+// Options > Language in Perpetuity's own menu. The payload is {"pick":n}.
+void VISE_CALL on_language_pick(void*, vise_str_view_t, vise_str_view_t payload) noexcept
+{
+    const std::string_view text = vise::view(payload);
+    const auto at = text.find_first_of("12345");
+    if (at != std::string_view::npos) {
+        const unsigned n = static_cast<unsigned>(text[at] - '0');
+        if (perpetuity_store_language(n))
+            g_language.store(n);
+    }
+    // Also after a refusal, so that the menu shows what is set.
+    g_settings_due.store(true);
+}
+
 } // namespace
 
 extern "C" bool perpetuity_watch_saves(const pengvin_host_api_t* host)
@@ -110,6 +129,8 @@ extern "C" vise_status_t VISE_CALL perpetuity_vise_init(const vise_host_api_v1* 
         rc = api.register_tick(on_tick, nullptr, &g_tick);
         if (rc != VISE_OK)
             api.unsubscribe_event(g_query);
+        else if (api.subscribe_event(language_event, on_language_pick, nullptr, &g_language_pick) != VISE_OK)
+            g_language_pick = {}; // the language can still be set in PengVIn's menu
     }
     if (rc != VISE_OK) {
         g_query = {};
@@ -123,6 +144,9 @@ extern "C" void VISE_CALL perpetuity_vise_shutdown(const vise_host_api_v1*)
 {
     if (g_vise && vise_handle_valid(g_query))
         g_vise.unsubscribe_event(g_query);
+    if (g_vise && vise_handle_valid(g_language_pick))
+        g_vise.unsubscribe_event(g_language_pick);
+    g_language_pick = {};
     if (g_vise && vise_handle_valid(g_tick))
         g_vise.unregister_tick(g_tick);
     g_query = {};

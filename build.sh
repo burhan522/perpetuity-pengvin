@@ -170,14 +170,51 @@ replace options.luau '    w.options.easy=o.easy==true
 replace options.luau 'if ui.option==2 then o.sites=not o.sites map.resetSites' 'if ui.option==2 then o.near,o.sites=o.sites and not o.near,not o.near map.resetSites'
 replace options.luau '{"Operation icons",if o.sites then' '{"Operation icons",if o.near then "Nearby or tracked" elseif o.sites then'
 replace options.luau '"Tracked sites and disputes always stay on the game map."' '"Nearby or tracked keeps icons over 150 m away off the minimap, except attacks on your own bases. The pause map keeps them all."'
-# The update check belongs to the Windows plugin and its installer; on PengVIn updates come through the mod list
-replace options.luau 'local u={state="Not checked",hint="Check GitHub for the latest Windows release and preview its notes. Nothing will be installed."}' 'local u={state="In PengVIn",latest="See mod list",hint="Updates for this version come through the mod list of PengVIn. Nothing is checked from here."}'
-replace options.luau '    function u.check()
-' '    function u.check()
-        if true then return end
-'
-replace options.luau '{"Check for updates",u.state' '{"Updates",u.state'
-replace options.luau 'v.primary=if u.waiting then nil elseif u.state=="Not checked" then "Check" else "Check again"' 'v.primary=nil'
+# Options > Language takes the place of the update check, which belongs to the Windows plugin and its installer. It is the same setting as in PengVIn's mod settings.
+python3 -I - "$S/options.luau" "$S/display.luau" <<'P'
+import sys
+p,d=sys.argv[1:]; t=open(p,encoding='utf-8',newline='').read()
+a=t.index('-- A check belongs to the running script'); b=t.index('function M.load(')
+t=t[:a]+"""local names={"English","Deutsch","Français","Español","Português (Brasil)"}
+function M.updates(vise)
+    local u={now=1}
+    function u.set(n)
+        if names[n] and n~=u.now then u.now=n u.changed=true end
+    end
+    function u.pick(d)
+        local n=(u.now-1+d)%#names+1
+        local ok,sent=pcall(vise.events.emit,"inperpetuity.language",{pick=n})
+        if ok and sent~=false then u.now=n end
+    end
+    function u.refresh()
+        local changed=u.changed
+        u.changed=nil
+        return changed
+    end
+    return u
+end
+"""+t[b:]
+def r(x,y):
+    global t
+    assert t.count(x)==1,(x,t.count(x)); t=t.replace(x,y)
+r('{"Check for updates",u.state,u.hint},','{"Language",names[u.now],"Changes menus, messages, news and letters at once. Your campaign stays as it is. Map labels stay English."},')
+r('        v.update=u\n        v.primary=if u.waiting then nil elseif u.state=="Not checked" then "Check" else "Check again"','        v.languages=names\n        v.primary="Choose"')
+r('if enter then ui.updates.check() end','if enter or dx~=0 then ui.updates.pick(if dx~=0 then dx else 1) end')
+open(p,'w',encoding='utf-8',newline='').write(t)
+t=open(d,encoding='utf-8',newline='').read()
+a=t.index('        if v.update then\n'); b=t.index('        if v.featureGroups then\n            line(853,nextY+16',a)
+t=t[:a]+"""        if v.languages then
+            for i,name in ipairs(v.languages) do
+                local on,row=name==opt[2],nextY+25+(i-1)*56
+                rect(853,row,534,47,if on then focusBlue else tile,11)
+                label(name,874,row+10,492,if on then white else body,face(24,on))
+            end
+            return
+        end
+"""+t[b:]
+r('if v.update and v.update.state=="Update available" then gold else body','body')
+open(d,'w',encoding='utf-8',newline='').write(t)
+P
 # Say in the game when VISE's script storage is nearly full (64 KiB unless vise.ini allows more), before the campaign stops saving
 replace notices.luau 'function N.tick(vise,w,rt,ui,notify)
 ' 'function N.tick(vise,w,rt,ui,notify)
@@ -240,7 +277,7 @@ replace display.luau '        label(part,x,y,w,c,f,align)
         Lang.quiet=nil
         return y+row'
 replace display.luau 'content.inbox(v,' 'content.inbox(Lang.letter(v),'
-replace runtime.luau 'cfg.bank=r.bank cfg.fade=r.fade end' 'cfg.bank=r.bank cfg.fade=r.fade Display.language(r.language) end'
+replace runtime.luau 'cfg.bank=r.bank cfg.fade=r.fade end' 'cfg.bank=r.bank cfg.fade=r.fade Display.language(r.language) ui.updates.set(r.language) end'
 node "$B/source/build.cjs" --release
 cp "$W/port/lang/"*.luau "$B/source/release/Perpetuity/scripts/lib/"
 cp -a "$B/source/release/Perpetuity/scripts/." "$D/scripts/"; cp -a "$W/upstream/source/art/InPerpetuityFonts" "$D/scripts/"

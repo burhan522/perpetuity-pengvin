@@ -85,74 +85,18 @@ local M={}
 local installed="0.5.16"
 local checkRow=17
 
-local function version(s)
-local a,b,c=s:match("^(%d+)%.(%d+)%.(%d+)$")
-if a and#a<=5 and#b<=5 and#c<=5 then return(tonumber(a)*100000+tonumber(b))*100000+tonumber(c)end
-end
-local function excerpt(notes)
-if type(notes)~="string" or#notes>4096 then return nil end
-local plain=notes:gsub("%[([^%]]+)%]%([^%)]*%)","%1"):gsub("[*#\096]","")
-plain=plain:match("^Already have Setup .-\r?\n\r?\n(.+)")or plain
-plain=plain:gsub("[%c%s]+"," "):match("^%s*(.-)%s*$")
-return if plain~="" then plain else nil
-end
+local names={"English","Deutsch","Français","Español","Português (Brasil)"}
 function M.updates(vise)
-local events=vise.events
-local seq=0
-local u={state="In PengVIn",latest="See mod list",hint="Updates for this version come through the mod list of PengVIn. Nothing is checked from here."}
-local function fail(message)
-u.waiting=nil
-u.changed=true
-u.state="Unavailable"
-u.hint=message
+local u={now=1}
+function u.set(n)
+if names[n]and n~=u.now then u.now=n u.changed=true end
 end
-local function response(r)
-if not u.waiting or type(r)~="table" or r.id~=seq then return end
-u.waiting=nil
-u.changed=true
-local tag=if type(r.tag)=="string" and#r.tag<=24 then r.tag else ""
-local number=tag:match("^v([%d.]+)%-alpha$")or tag:match("^v([%d.]+)$")
-local latest=number and version(number)
-if not latest then
-fail(if r.error=="package" then "The latest Windows release isn't ready. Try again later."
-else "Couldn't check GitHub. You can keep playing offline and try again later.")
-return
-end
-u.latest=number..(if tag:find("-alpha",1,true)then " Alpha" else "")
-u.notes=excerpt(r.notes)
-if latest>version(installed)then
-u.state="Update available"
-u.hint="Close GTA and your runner, then run the Perpetuity installer again to update."
-elseif latest==version(installed)then
-u.state="Up to date"
-u.hint="You're running the latest release of Perpetuity."
-else
-u.state="Newer build"
-u.hint="Your installed build is newer than the latest public release."
-end
-end
-local ready,listener=false,nil
-if events and events.on and events.emit then
-ready,listener=pcall(events.on,"inperpetuity.update.result",response)
-end
-function u.check()
-if true then return end
-if u.waiting then return end
-u.latest=nil u.notes=nil
-seq+=1
-u.state="Checking..."
-u.hint="Checking GitHub. You can leave this menu and come back."
-u.waiting=vise.perf.now_ms()+18000
-if ready and listener~=false then
-local ok,result=pcall(events.emit,"inperpetuity.update.check",{id=seq})
-if ok and result~=false then return end
-end
-fail("Update check unavailable. You can still check from Install Perpetuity.exe.")
+function u.pick(d)
+local n=(u.now-1+d)%#names+1
+local ok,sent=pcall(vise.events.emit,"inperpetuity.language",{pick=n})
+if ok and sent~=false then u.now=n end
 end
 function u.refresh()
-if u.waiting and vise.perf.now_ms()>=u.waiting then
-fail("No response. Try again later or check from Install Perpetuity.exe.")
-end
 local changed=u.changed
 u.changed=nil
 return changed
@@ -205,7 +149,7 @@ if cfg.hunts then{"Search reminders",if o.searchTips==false then "Off" else "On"
 {"Menu and event sounds",if o.sounds~=false then "On" else "Off","Play a short sound when you open the menu, receive a contract or hear major news."},
 {"Map Key","Open","See which gang owns each crest and how to recognize raids, encounters and contract markers."},
 {"Menu hotkey",o.menuKey,"Choose the key that opens and closes Perpetuity in this save slot. The controller shortcut stays the same."},
-{"Updates",u.state,u.hint},
+{"Language",names[u.now],"Changes menus, messages, news and letters at once. Your campaign stays as it is. Map labels stay English."},
 {"Restart mod",if ui.restartConfirm then "Confirm restart" else "Perpetuity",
 ui.restartError or(if ui.restartConfirm then "Restart now? Your campaign will be saved. Nearby characters may return in new positions. Go back to cancel."
 else "Save and restart Perpetuity without leaving GTA. Contracts, territory and earnings carry over. Nearby encounters can restart."),true},
@@ -221,8 +165,8 @@ v.selected=ui.option
 v.nav="Setting"
 v.primary=if ui.option==#v.settings then(if ui.restartConfirm then "Confirm" else "Restart")elseif ui.option==1 or ui.option==15 then "Open" elseif ui.option>=3 and ui.option<=8 or ui.option==16 then "Choose" else "Toggle"
 if ui.option==checkRow then
-v.update=u
-v.primary=nil
+v.languages=names
+v.primary="Choose"
 end
 if ui.setting then v.nav="Value" v.primary="Apply" v.back="Cancel" end
 if ui.restartConfirm then v.back="Cancel" end
@@ -275,7 +219,7 @@ if enter then ui.features=1 padInput.gate()end
 elseif ui.option==15 then
 if enter then ui.legend=true padInput.gate()end
 elseif ui.option==checkRow then
-if enter then ui.updates.check()end
+if enter or dx~=0 then ui.updates.pick(if dx~=0 then dx else 1)end
 elseif ui.option==checkRow+1 then
 if enter then
 ui.restartError=nil

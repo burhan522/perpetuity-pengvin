@@ -1,25 +1,39 @@
 -- The language of everything Perpetuity draws. The campaign itself, its saves and its logs stay English;
 -- a text is translated at the moment it is drawn. English texts and their translations are plain lists in the same order.
+-- VISE stops a callback after 120000 steps. So the lists are read in slices, one per frame, and a frame only looks up
+-- as much as `room` allows; what is left stays English for that frame and is looked up in the next one.
 local L={}
 local near=if type(vise)=="table" then "" else "./"
 local need=require
 local files={[2]="de",[3]="fr",[4]="es",[5]="pt"}
 local exact,byHead,byTail,loose -- of the chosen language; nil is English
-local cache,count={},0
+local cache,memo,tries,count={},{},{},0 -- whole texts, parts of them, frames a text has taken so far
+local loading
+local full=4000 -- about 30000 steps at most
+local room=0
+local letters=setmetatable({},{__mode="k"})
 
-local function lines(name)
-    local list={}
-    for s in need(near.."inperpetuity_text_"..name):gmatch("[^\n]+") do table.insert(list,(s:gsub("\\n","\n"))) end
-    return list
-end
 local function pattern(s) return (s:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]","%%%0")) end
+local function sorted(list)
+    -- Longest first. Inserted one at a time while loading, so that no frame has to sort everything.
+    return function(t)
+        local a,b=1,#list+1
+        while a<b do
+            local m=(a+b)//2
+            if list[m].size>=t.size then a=m+1 else b=m end
+        end
+        table.insert(list,a,t)
+    end
+end
 local function template(from,to)
     local find,size,last,order="^",0,1,{}
     local head,tail
+    local key="" -- the longest fixed part
     while true do
         local a,b,n=from:find("{(%d)}",last)
         local plain=from:sub(last,(a or 0)-1)
         size+=#plain
+        if #plain>#key then key=plain end
         find..=pattern(plain)
         if not a then tail=plain break end
         head=head or plain
@@ -29,43 +43,69 @@ local function template(from,to)
         last=b+1
     end
     if size<2 or not from:gsub("{%d}",""):find("%a") then return end
-    local t={find=find.."$",to=to,size=size,order=order}
+    local t={find=find.."$",to=to,size=size,order=order,head=head,tail=tail,key=key}
     local function put(where,key)
         where[key]=where[key] or {}
-        table.insert(where[key],t)
+        sorted(where[key])(t)
     end
-    if #head>=3 then put(byHead,head:sub(1,3)) elseif #tail>=3 then put(byTail,tail:sub(-3)) else table.insert(loose,t) end
+    if #head>=3 then put(byHead,head:sub(1,3)) elseif #tail>=3 then put(byTail,tail:sub(-3)) else sorted(loose)(t) end
+end
+-- Reads the next slice; true once both lists are at their end.
+local function slice(l)
+    local from,to=l.from,l.to
+    local n=0
+    while n<300 do
+        local x,y=string.find(from,"\n",l.a,true),string.find(to,"\n",l.b,true)
+        if not x or not y then
+            assert(not x and not y,"the lists differ in length")
+            return true
+        end
+        local s,t=string.sub(from,l.a,x-1),string.sub(to,l.b,y-1)
+        l.a,l.b=x+1,y+1
+        n+=1
+        if t~="=" and s~="" then
+            if string.find(s,"\\n",1,true) then s,t=s:gsub("\\n","\n"),t:gsub("\\n","\n") end
+            -- Sentences that follow another one begin with a space in the scripts.
+            if string.byte(s)==32 or string.byte(s,-1)==32 then s,t=s:match("^ ?(.-) ?$"),t:match("^ ?(.-) ?$") end
+            if string.find(s,"{%d}") then template(s,t) n+=9 else l.all[s]=t end
+        end
+    end
+    return false
 end
 function L.set(n)
     local file=files[n]
     if file==L.now then return end
     L.now=file
-    cache,count,exact={},0,nil
+    cache,memo,tries,count,exact,loading={},{},{},0,nil,nil
+    table.clear(letters)
     if not file then return end
-    local from,to=lines("en"),lines(file)
-    if #from~=#to then L.now=nil return end
-    local all={["John Dog"]="John Dog"} -- never the animal
     byHead,byTail,loose={},{},{}
-    for i,s in ipairs(from) do
-        if to[i]~="=" then
-            -- Sentences that follow another one begin with a space in the scripts.
-            local text=s:match("^ ?(.-) ?$")
-            if text~=s then s,to[i]=text,to[i]:match("^ ?(.-) ?$") end
-            if s:find("{%d}") then template(s,to[i]) else all[s]=to[i] end
-        end
-    end
-    local function order(list) table.sort(list,function(a,b) return a.size>b.size end) end
-    for _,list in pairs(byHead) do order(list) end
-    for _,list in pairs(byTail) do order(list) end
-    order(loose)
-    exact=all
+    loading={from=need(near.."inperpetuity_text_en"),to=need(near.."inperpetuity_text_"..file),a=1,b=1,
+        all={["John Dog"]="John Dog"}} -- never the animal
+end
+-- Once per frame: the next slice of the lists, and new room for looking up.
+function L.step()
+    room=full
+    if not loading then return end
+    local ok,done=pcall(slice,loading)
+    if not ok then
+        -- Better English than a menu that does not draw.
+        loading=nil
+        if type(vise)=="table" then pcall(vise.log,"[Perpetuity] Language not loaded / "..tostring(done)) end
+    elseif done then exact,loading=loading.all,nil end
 end
 
 local find
 -- Marks where one sentence ends and the next begins.
 local function sentences(s) return (s:gsub("([%.%?!]) (%u)","%1\1%2"):gsub("([%.%?!]) (%$)","%1\1%2")) end
 local function fill(list,s,depth)
-    for _,t in ipairs(list or {}) do
+    if not list then return nil end
+    room-=#list
+    for _,t in ipairs(list) do
+        if room<0 then return nil end
+        -- The fixed parts first: cheap, and nearly every other template stops here.
+        if #s<t.size or string.sub(s,1,#t.head)~=t.head or t.tail~="" and string.sub(s,-#t.tail)~=t.tail or not string.find(s,t.key,1,true) then continue end
+        room-=#s*#t.order
         local got={s:match(t.find)}
         if got[1] then
             local value={}
@@ -119,7 +159,7 @@ local function prose(s,depth)
     end
     return if known then table.concat(out," ") else nil
 end
-function find(s,depth)
+local function seek(s,depth)
     local t=exact[s]
     if t then return t end
     if depth>9 or not s:find("%a%a") then return nil end
@@ -132,31 +172,65 @@ function find(s,depth)
         or pieces(s,"%s+/%s+",depth) or pieces(s,"%s%s+",depth) or fill(loose,s,depth)
         or prose(s,depth)
 end
+-- Parts already looked up are kept, so a long text goes on in the next frame where it ran out of room.
+function find(s,depth)
+    local t=memo[s]
+    if t~=nil then return t or nil end
+    room-=5+#s//8
+    if room<0 then return nil end
+    t=seek(s,depth)
+    if room>=0 and depth<8 then memo[s]=t or false end
+    return t
+end
 function L.text(s)
     if not exact or L.quiet or type(s)~="string" then return s end
     local t=cache[s]
     if t then return t end
-    if count>3000 then cache,count={},0 end
-    t=find(s,0) or s
+    if room<0 then return s end
+    if count>3000 then cache,memo,tries,count={},{},{},0 end
+    t=find(s,0)
+    if room<0 then
+        tries[s]=(tries[s] or 0)+1
+        if tries[s]<12 then return s end
+        t=nil
+    end
+    t=t or s
     cache[s]=t
     count+=1
     return t
 end
 -- The letter page breaks its lines itself: it gets whole paragraphs that are already translated.
+-- It keeps its layout as long as it gets the same tables, so each letter is translated once, and only shown when all of it is.
 function L.letter(v)
     if not exact or not v.opening then return v end
     local copy=table.clone(v)
     for _,k in ipairs({"opening","closing"}) do
-        if v[k] then
-            copy[k]=table.clone(v[k])
-            for i,p in ipairs(v[k]) do copy[k][i]=L.text(p) end
+        local from=v[k]
+        if from then
+            local to=letters[from]
+            if not to then
+                to=table.clone(from)
+                for i,p in ipairs(from) do
+                    to[i]=L.text(p)
+                    if not cache[p] then return v end
+                end
+                letters[from]=to
+            end
+            copy[k]=to
         end
     end
-    copy.aside,copy.enclosure=L.text(v.aside),L.text(v.enclosure)
+    for _,k in ipairs({"aside","enclosure"}) do
+        local p=v[k]
+        if p then
+            copy[k]=L.text(p)
+            if not cache[p] then return v end
+        end
+    end
     return copy
 end
 -- The same drawing functions, with their text in the chosen language. While `quiet` is set the caller has already done it.
 function L.surface(ui)
+    L.step()
     if L.raw~=ui then
         L.raw=ui
         L.ui=setmetatable({

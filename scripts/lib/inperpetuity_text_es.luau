@@ -3176,4 +3176,6 @@ Bandas independientes
 Ocupado
 Atentamente,
 Así termina el mando de {1}.
+Idioma
+Cambia al momento los menús, los avisos, las noticias y las cartas. Tu campaña sigue igual. Los nombres del mapa siguen en inglés.
 ]==]

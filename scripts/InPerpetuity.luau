@@ -2983,17 +2983,12 @@ end
 local opt=s[k]
 label(selectedGroup,853,140,530,pink,face(20,true))
 label(opt[1],852,175,536,white,if width(opt[1],big)>536 then strong else big)
-local nextY=paragraph(opt[3],853,231,534,if v.update and v.update.state=="Update available" then gold else body,small,29,7)
-if v.update then
-local u=v.update
-line(853,nextY+16,1387,nextY+16,rule)
-label("Installed",853,nextY+36,196,muted,small)
-label(v.installed.." Alpha",1050,nextY+36,337,white,small,1)
-label("Latest release",853,nextY+75,196,muted,small)
-label(u.latest or "Unknown",1050,nextY+75,337,if u.latest then mint else muted,small,1)
-if u.notes then
-label("Release notes",853,nextY+141,534,pink,face(24,true))
-paragraph(u.notes,853,nextY+185,534,body,small,29,8)
+local nextY=paragraph(opt[3],853,231,534,body,small,29,7)
+if v.languages then
+for i,name in ipairs(v.languages)do
+local on,row=name==opt[2],nextY+25+(i-1)*56
+rect(853,row,534,47,if on then focusBlue else tile,11)
+label(name,874,row+10,492,if on then white else body,face(24,on))
 end
 return
 end
@@ -3326,7 +3321,7 @@ if type(r)=="table" and r.generation==loadNumber and loadNumber>0 and type(r.slo
 and r.slot:match("^SARC%d%d%d%d$")then detected=r.slot end
 end)
 events.on("inperpetuity.settings",function(r)
-if type(r)=="table" and type(r.bank)=="boolean" then cfg.bank=r.bank cfg.fade=r.fade Display.language(r.language)end
+if type(r)=="table" and type(r.bank)=="boolean" then cfg.bank=r.bank cfg.fade=r.fade Display.language(r.language)ui.updates.set(r.language)end
 end)
 events.on("inperpetuity.bank.ready",function(msg)
 if type(msg)=="table" and msg.version==1 then rt.bankReady=true end

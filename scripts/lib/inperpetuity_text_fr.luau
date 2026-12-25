@@ -3176,4 +3176,6 @@ Bandes indépendantes
 Occupé
 Cordialement,
 C'est la fin du règne de {1}.
+Langue
+Change aussitôt les menus, les messages, les actus et les lettres. Ta campagne reste telle quelle. Les noms sur la carte restent en anglais.
 ]==]

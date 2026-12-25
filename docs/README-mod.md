@@ -24,7 +24,7 @@ Perpetuity turns Story Mode into a running gang war: survivors remember you, riv
 
 ## Settings
 
-**Language** switches menus, messages, news and letters to English, Deutsch, Français, Español or Português (Brasil). It applies at once and leaves your campaign alone. Map labels stay English.
+**Language** switches menus, messages, news and letters to English, Deutsch, Français, Español or Português (Brasil). It is also in Perpetuity's own menu under **Options > Language**. It applies at once and leaves your campaign alone. Map labels stay English.
 
 **Pay earnings into BuckMe** pays what you earn into the character's bank account. Turn it off to keep the money inside the campaign.
 
@@ -40,7 +40,7 @@ In the menu itself, **Options > Gameplay** has the original's switches for this 
 - Payments use VISE's own bank functions; the separate Windows payment plugin is not needed.
 - Controllers are read by PengVIn; the Windows DualSense fallback is not needed.
 - F1 instead of F3 as the default key.
-- **Options > Updates** only shows the installed version; updates come through PengVIn's mod list.
+- **Options > Language** takes the place of the original's update check, which belongs to the Windows plugin. Updates come through PengVIn's mod list.
 - The number of defenders left also includes fighters who hold no named place in the campaign. The takeover odds are unchanged.
 - If only the game's own workers are found at a base for 45 seconds, one of them leads it. Otherwise such a base has no leader and cannot be taken.
 
