@@ -75,6 +75,7 @@ The finished mod is in `dist/perpetuity`. `scripts/` and `licenses/` are written
 
 ## License
 
+- Translations (German, French, Spanish, Brazilian Portuguese): burhan522, written with Claude (Anthropic). They are part of this port, not of the original
 - Campaign scripts, sounds and logo: Copyright (c) 2026 wShimp and Perpetuity contributors, [MIT](upstream/LICENSE)
 - Linux library (`src`, `port`, `crates`): [GPL-3.0-or-later](LICENSE), because it links PengVIn's mod SDK and the VISE bridge
 - Fonts, VISE and others: [notices](upstream/NOTICES.txt)
