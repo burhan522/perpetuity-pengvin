@@ -290,6 +290,11 @@ replace runtime.luau '        local prefix=slot.."."
 ' ''
 replace runtime.luau 'return vise.storage.get(prefix..k)' 'return vise.storage.get(slot.."."..k)'
 replace runtime.luau 'vise.storage.set(prefix..k,v)' 'vise.storage.set(slot.."."..k,v)'
+# VISE's new peds arrive as hidden mission entities: the crew filter refused every one and left them behind, invisible. A visible mission entity is still refused
+replace localspawns.luau '                    if found or call("ENTITY::IS_ENTITY_A_MISSION_ENTITY","h->b",h)~=false
+' '                    if found or (call("ENTITY::IS_ENTITY_A_MISSION_ENTITY","h->b",h)~=false
+                            and call("ENTITY::IS_ENTITY_VISIBLE","h->b",h)~=false)
+'
 # Everything drawn goes through the language chosen in the mod settings (port/lang)
 replace display.luau 'local Display={}
 ' 'local Display={}
