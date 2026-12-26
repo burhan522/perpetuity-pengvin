@@ -38,7 +38,7 @@ Ajuste nomes, funções e disposição juntos. Valores menores deixam o texto ma
 Alcance dos nomes
 Vale depois de baixar o binóculo. O alcance dele começa em 150 m e vai até 300 m com zoom. Ambos exigem visão livre.
 Tamanho do rótulo
-Redimensiona nomes e detalhes, inclusive no binóculo. O padrão é 90%. Escolha 100{1}para o tamanho original.
+Redimensiona nomes e detalhes, inclusive no binóculo. O padrão é 90%. Escolha 100% para o tamanho original.
 Altura do rótulo
 Sobe ou desce o rótulo inteiro sobre a cabeça. Valores positivos sobem. Zero volta à posição normal.
 Alertas breves

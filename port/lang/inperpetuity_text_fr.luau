@@ -38,7 +38,7 @@ Règle ensemble noms, rôles et attitude. Plus la valeur est basse, plus le text
 Portée des noms
 Vaut jumelles baissées. Aux jumelles, la portée part de 150 m et monte jusqu'à 300 m avec le zoom. Dans les deux cas, il faut voir la personne.
 Taille du texte
-Change la taille des noms et détails flottants, jumelles comprises. Par défaut : 90%. Choisis 100{1}pour la taille d'origine.
+Change la taille des noms et détails flottants, jumelles comprises. Par défaut : 90%. Choisis 100% pour la taille d'origine.
 Hauteur du texte
 Monte ou baisse tout le texte au-dessus des têtes. Positif : plus haut. Zéro remet la position habituelle.
 Alertes courtes

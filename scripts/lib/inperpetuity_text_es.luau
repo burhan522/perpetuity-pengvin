@@ -38,7 +38,7 @@ Ajusta a la vez nombres, roles y actitud. Valores bajos hacen el texto más tran
 Alcance de nombres
 Se aplica al bajar los prismáticos. Con ellos el alcance empieza en 150 m y sube con el zoom hasta 300 m. Ambos exigen visión despejada.
 Tamaño
-=
+Cambia el tamaño de los nombres y detalles flotantes, también con prismáticos. El valor predeterminado es 90%. Elige 100% para el tamaño original.
 Altura
 Sube o baja toda la etiqueta sobre cada cabeza. Los valores positivos la suben. Cero recupera la posición normal.
 Avisos breves
