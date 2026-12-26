@@ -5105,6 +5105,10 @@ local cleared=not front and resting==0 and a.wave and a.lost>0 and a.lost>=s.def
 and(a.lost>=(a.posts or 3)or(s.guardFailures or 0)>=3)
 and#rt.actors==sampled and(not s.wave or s.wave:pending_count()==0)
 local repelled=not raider and a.wave and a.defeated>=a.wave
+local tally=a.lost+a.defeated
+if s.tally~=tally or w.t<a.ends or#rt.actors~=sampled or s.wave and s.wave:pending_count()>0 then s.tally,s.still=tally,w.t end
+local stuck=a.wave and w.t-s.still>=60
+if stuck and not repelled then cleared=raider and not front and resting==0 repelled=not cleared end
 if repelled or(raider and cleared)then
 if a.playerClaim and enabled(w,"claims")then claimSite(s)
 else S.resolve(w,not repelled)end
