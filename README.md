@@ -62,6 +62,7 @@ In the menu itself, **Options > Gameplay** has the original's switches for this 
 - **Options > Language** takes the place of the original's update check, which belongs to the Windows plugin. Updates come through PengVIn's mod list.
 - The number of defenders left also includes fighters who hold no named place in the campaign. The takeover odds are unchanged.
 - If only the game's own workers are found at a base for 45 seconds, one of them leads it. Otherwise such a base has no leader and cannot be taken.
+- A fight for a base that is past its deadline and sees no casualty for 60 seconds is settled: the attackers take the base if none of its defenders is left standing, otherwise it is held.
 
 ## What has been tested
 

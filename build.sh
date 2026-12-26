@@ -247,13 +247,13 @@ replace runtime.luau '            services.waitFor(rt,log,reason)
             if rt.ready then stop() end
             if not rt.early and reason=="screen faded out" then rt.early=true enableFilter(true) end
             return'
-# A fight whose last fighters cannot reach each other never ended: 60 s after the deadline without a casualty it is settled, for the attackers only if no defender is left
+# A fight whose last fighters cannot reach each other never ended: 60 s after the deadline without a casualty it is settled, for the attackers only if no defender is left standing
 replace runtime.luau '            local repelled=not raider and a.wave and a.defeated>=a.wave
             if repelled or (raider and cleared) then' '            local repelled=not raider and a.wave and a.defeated>=a.wave
             local tally=a.lost+a.defeated
             if s.tally~=tally or w.t<a.ends or #rt.actors~=sampled or s.wave and s.wave:pending_count()>0 then s.tally,s.still=tally,w.t end
             local stuck=a.wave and w.t-s.still>=60
-            if stuck and not repelled then cleared=raider and not front and resting==0 repelled=not cleared end
+            if stuck and not repelled then cleared=raider and not front repelled=not cleared end
             if repelled or (raider and cleared) then'
 # One playthrough lies in several save files (autosave, saves made by hand): the campaign follows into the one written last
 replace runtime.luau '        events.on("inperpetuity.bank.ready",function(msg)' '        events.on("inperpetuity.slots.saved",function(r)
@@ -264,7 +264,9 @@ replace runtime.luau '        if slot then return true end
         retry-=dt' '        if slot then
             local told=rt.follow
             local to=told and told.slot
-            if to==slot then rt.follow=nil
+            if to==slot then
+                rt.follow=nil
+                pcall(events.emit,"inperpetuity.slots.followed",{generation=loadNumber,load=told.load,slot=to})
             elseif to and w and journal and not journal.loading and not rt.blocked and not rt.awaiting then
                 rt.follow=nil
                 local from=slot
