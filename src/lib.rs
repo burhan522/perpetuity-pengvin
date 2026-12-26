@@ -14,6 +14,7 @@ unsafe extern "C" {
     fn perpetuity_set_bank(on: bool);
     fn perpetuity_set_fade(on: bool);
     fn perpetuity_set_language(n: u32);
+    fn perpetuity_on_language(store: Option<extern "C" fn(u32) -> bool>);
     fn perpetuity_vise_init(host: *const c_void, info: *mut c_void) -> i32;
     fn perpetuity_vise_shutdown(host: *const c_void);
 }
@@ -36,8 +37,12 @@ unsafe extern "C" fn on_language(_user: usize, _id: ConfigId, value: u32) {
 /// The setting behind Options > Language, once it is registered.
 static LANGUAGE: Mutex<Option<(Config, ConfigId)>> = Mutex::new(None);
 
-#[unsafe(no_mangle)]
-extern "C" fn perpetuity_store_language(n: u32) -> bool {
+/// Called from C++, so nothing may unwind out of it.
+extern "C" fn store_language(n: u32) -> bool {
+    std::panic::catch_unwind(|| store(n)).unwrap_or(false)
+}
+
+fn store(n: u32) -> bool {
     let setting = *LANGUAGE.lock().unwrap_or_else(|e| e.into_inner());
     match (setting, n.checked_sub(1)) {
         (Some((config, id)), Some(index)) => config.set_choice(id, index),
@@ -80,7 +85,10 @@ impl NativeMod for Perpetuity {
         ) {
             *LANGUAGE.lock().unwrap_or_else(|e| e.into_inner()) = Some((config, id));
             // SAFETY: as in `on_language`.
-            unsafe { perpetuity_set_language(config.get_choice(id) + 1) };
+            unsafe {
+                perpetuity_set_language(config.get_choice(id) + 1);
+                perpetuity_on_language(Some(store_language));
+            }
         }
         if let Some(id) = config.register_bool(
             "bank_payouts",
@@ -110,6 +118,8 @@ impl NativeMod for Perpetuity {
 
     fn shutdown(&self) {
         self.bridge.shutdown_bridge();
+        // SAFETY: only stores an atomic.
+        unsafe { perpetuity_on_language(None) };
         *LANGUAGE.lock().unwrap_or_else(|e| e.into_inner()) = None;
         // SAFETY: ends the watch `init` began; nothing if there was none.
         unsafe { perpetuity_unwatch_saves() };

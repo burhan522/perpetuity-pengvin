@@ -249,24 +249,33 @@ replace runtime.luau '            services.waitFor(rt,log,reason)
             return'
 # One playthrough lies in several save files (autosave, saves made by hand): the campaign follows into the one written last
 replace runtime.luau '        events.on("inperpetuity.bank.ready",function(msg)' '        events.on("inperpetuity.slots.saved",function(r)
-            if type(r)=="table" and type(r.slot)=="string" and r.slot:match("^SARC%d%d%d%d$") then rt.follow=r.slot end
+            if slot and type(r)=="table" and r.generation==loadNumber and type(r.slot)=="string" and r.slot:match("^SARC%d%d%d%d$") then rt.follow=r end
         end)
         events.on("inperpetuity.bank.ready",function(msg)'
 replace runtime.luau '        if slot then return true end
         retry-=dt' '        if slot then
-            local to=rt.follow
+            local told=rt.follow
+            local to=told and told.slot
             if to==slot then rt.follow=nil
             elseif to and w and journal and not journal.loading and not rt.blocked and not rt.awaiting then
                 rt.follow=nil
                 local from=slot
                 slot,detected=to,to
-                journal.dirty=true journal.reportsDirty=true rt.newsWritten=nil
-                if save() then log("Campaign follows the save / "..from.." -> "..to)
+                journal.dirty=true journal.reportsDirty=true rt.newsWritten=false
+                if save() then
+                    pcall(events.emit,"inperpetuity.slots.followed",{generation=loadNumber,load=told.load,slot=to})
+                    log("Campaign follows the save / "..from.." -> "..to)
                 else slot,detected=from,from log("Campaign could not follow the save to "..to) end
             end
             return true
         end
         retry-=dt'
+replace runtime.luau '            slot,detected,loadNumber,retry,wait=nil,nil,gen,0,0' '            slot,detected,loadNumber,retry,wait=nil,nil,gen,0,0
+            rt.follow=nil'
+replace runtime.luau '        slot=detected
+' '        slot=detected
+        rt.follow=nil
+'
 replace runtime.luau '        local prefix=slot.."."
 ' ''
 replace runtime.luau 'return vise.storage.get(prefix..k)' 'return vise.storage.get(slot.."."..k)'

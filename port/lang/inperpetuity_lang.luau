@@ -67,6 +67,8 @@ local function slice(l)
             if string.find(s,"\\n",1,true) then s,t=s:gsub("\\n","\n"),t:gsub("\\n","\n") end
             -- Sentences that follow another one begin with a space in the scripts.
             if string.byte(s)==32 or string.byte(s,-1)==32 then s,t=s:match("^ ?(.-) ?$"),t:match("^ ?(.-) ?$") end
+            -- "Weapon   /   " and the like stand before a name; the text is looked up without the separator.
+            if string.byte(s,-1)==32 and s:find("%s/%s+$") then s,t=s:match("^(.-)%s+/%s+$"),t:match("^(.-)%s*/?%s*$") end
             if string.find(s,"{%d}") then template(s,t) n+=9 else l.all[s]=t end
         end
     end

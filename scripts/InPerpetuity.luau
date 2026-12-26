@@ -3324,7 +3324,7 @@ events.on("inperpetuity.settings",function(r)
 if type(r)=="table" and type(r.bank)=="boolean" then cfg.bank=r.bank cfg.fade=r.fade Display.language(r.language)ui.updates.set(r.language)end
 end)
 events.on("inperpetuity.slots.saved",function(r)
-if type(r)=="table" and type(r.slot)=="string" and r.slot:match("^SARC%d%d%d%d$")then rt.follow=r.slot end
+if slot and type(r)=="table" and r.generation==loadNumber and type(r.slot)=="string" and r.slot:match("^SARC%d%d%d%d$")then rt.follow=r end
 end)
 events.on("inperpetuity.bank.ready",function(msg)
 if type(msg)=="table" and msg.version==1 then rt.bankReady=true end
@@ -6323,17 +6323,21 @@ clearSession()
 storage=nil
 end
 slot,detected,loadNumber,retry,wait=nil,nil,gen,0,0
+rt.follow=nil
 rt.waiting=nil
 end
 if slot then
-local to=rt.follow
+local told=rt.follow
+local to=told and told.slot
 if to==slot then rt.follow=nil
 elseif to and w and journal and not journal.loading and not rt.blocked and not rt.awaiting then
 rt.follow=nil
 local from=slot
 slot,detected=to,to
-journal.dirty=true journal.reportsDirty=true rt.newsWritten=nil
-if save()then log("Campaign follows the save / "..from.." -> "..to)
+journal.dirty=true journal.reportsDirty=true rt.newsWritten=false
+if save()then
+pcall(events.emit,"inperpetuity.slots.followed",{generation=loadNumber,load=told.load,slot=to})
+log("Campaign follows the save / "..from.." -> "..to)
 else slot,detected=from,from log("Campaign could not follow the save to "..to)end
 end
 return true
@@ -6352,6 +6356,7 @@ end
 return false
 end
 slot=detected
+rt.follow=nil
 rt.waiting=nil
 storage={
 get=function(k)return vise.storage.get(slot.."."..k)end,

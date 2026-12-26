@@ -20,14 +20,22 @@ public:
     // the same read, and an answer in between could name the new save for the old generation.
     static constexpr std::uint64_t settle_ms = 500;
 
+    // A story save that was written, for the script. It comes back in `followed`.
+    struct Saved {
+        std::array<char, 9> slot{};
+        unsigned generation = 0; // the load the script was last answered for
+        unsigned load = 0;       // the read the write came after
+    };
+
     void loaded(std::string_view name, std::uint64_t now) noexcept
     {
         if (!story_slot(name))
             return;
         const std::lock_guard lock(mutex_);
-        name.copy(slot_.data(), 8);
+        read_ = {};
+        name.copy(read_.data(), 8);
         at_ = now;
-        known_ = true;
+        ++load_;
         // What was written before this load belongs to the playthrough that was left.
         writing_ = saved_ = {};
     }
@@ -51,47 +59,63 @@ public:
         writing_ = {};
     }
 
-    // The story save written last, once per write.
-    bool take_saved(std::array<char, 9>& out) noexcept
+    // The story save written last, once per write. Nothing before the script has asked for its slot.
+    bool take_saved(Saved& out) noexcept
     {
         const std::lock_guard lock(mutex_);
-        if (saved_[0] == 0)
+        if (saved_[0] == 0 || generation_ == 0)
             return false;
-        out = saved_;
+        out = {saved_, generation_, load_};
         saved_ = {};
         return true;
     }
 
-    // It could not be told: again on the next tick, unless something newer came.
-    void untake(const std::array<char, 9>& name) noexcept
+    // It could not be told: again on the next tick, unless something newer came or another save was loaded.
+    void untake(const Saved& saved) noexcept
     {
         const std::lock_guard lock(mutex_);
-        if (saved_[0] == 0)
-            saved_ = name;
+        if (saved_[0] == 0 && saved.load == load_)
+            saved_ = saved.slot;
     }
 
-    bool current(std::uint64_t now, std::array<char, 9>& out) const noexcept
+    // The script keeps its campaign under this save now, so a reloaded script has to be told the same one.
+    void followed(std::string_view name, unsigned generation, unsigned load) noexcept
+    {
+        if (!story_slot(name))
+            return;
+        const std::lock_guard lock(mutex_);
+        if (generation != 0 && generation == generation_ && load == load_)
+            name.copy(slot_.data(), 8);
+    }
+
+    // The save the campaign of this load belongs to: the one that was read, or the one it followed into.
+    bool current(std::uint64_t now, unsigned generation, std::array<char, 9>& out) noexcept
     {
         const std::lock_guard lock(mutex_);
-        if (!known_ || now < at_ || now - at_ < settle_ms)
+        if (generation == 0 || read_[0] == 0 || now < at_ || now - at_ < settle_ms)
             return false;
+        if (generation != generation_) {
+            generation_ = generation;
+            slot_ = read_;
+        }
         out = slot_;
         return true;
     }
 
 private:
     mutable std::mutex mutex_;
+    std::array<char, 9> read_{};
     std::array<char, 9> slot_{};
     std::array<char, 9> writing_{};
     std::array<char, 9> saved_{};
     std::uint64_t at_ = 0;
-    bool known_ = false;
+    unsigned generation_ = 0;
+    unsigned load_ = 0;
 };
 
-// The generation in {"generation":N}; 0 when there is none.
-inline unsigned generation(std::string_view json) noexcept
+// The number behind a quoted key, as in {"generation":N}; 0 when there is none.
+inline unsigned number(std::string_view json, std::string_view key) noexcept
 {
-    constexpr std::string_view key = "\"generation\"";
     auto at = json.find(key);
     if (at == std::string_view::npos)
         return 0;
@@ -105,6 +129,14 @@ inline unsigned generation(std::string_view json) noexcept
             return 0;
     }
     return static_cast<unsigned>(value);
+}
+
+// The save name behind "slot"; empty when there is none.
+inline std::string_view slot_name(std::string_view json) noexcept
+{
+    const auto key = json.find("\"slot\"");
+    const auto at = key == std::string_view::npos ? key : json.find("\"SARC", key);
+    return at == std::string_view::npos ? std::string_view{} : json.substr(at + 1, 8);
 }
 
 } // namespace perpetuity

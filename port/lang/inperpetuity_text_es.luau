@@ -333,7 +333,7 @@ La cuenta está llena. Las ganancias pasan al próximo día de pago.
 BuckMe no disponible. Las ganancias pasan al próximo día de pago.
 App del banco no disponible. Ganancias en cola.
 Esperando al banco. Tus ganancias están en cola.
-=
+Puente de aparición de VISE no disponible
 Revisa VISE Core y Luau en este runner.
 Rival cerca
 Objetivo cerca
