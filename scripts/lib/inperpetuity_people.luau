@@ -5322,7 +5322,8 @@ or not exists(h)or dead(h)~=false
 or norm(call("ENTITY::GET_ENTITY_MODEL","h->u64",h))~=norm(model)then continue end
 local u,v,k=pos(h)
 if not k or(x-u)^2+(y-v)^2+(z-k)^2>r*r then continue end
-if found or call("ENTITY::IS_ENTITY_A_MISSION_ENTITY","h->b",h)~=false
+if found or(call("ENTITY::IS_ENTITY_A_MISSION_ENTITY","h->b",h)~=false
+and call("ENTITY::IS_ENTITY_VISIBLE","h->b",h)~=false)
 or call("PED::IS_PED_A_PLAYER","h->b",h)~=false
 or call("PED::_IS_PED_A_COP","h->b",h)~=false
 or(rt.namedResident and rt.namedResident(h))then invalid=true return{}end
